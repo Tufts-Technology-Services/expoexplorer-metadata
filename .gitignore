@@ -1,6 +1,9 @@
 
 .idea
 
+/local
+
+/posterform/migrations
 # Created by .ignore support plugin (hsz.mobi)
 ### Python template
 # Byte-compiled / optimized / DLL files
@@ -108,3 +111,7 @@ venv.bak/
 # mypy
 .mypy_cache/
 
+/expoexplorer/relation_matches.txt
+/expoexplorer/sample_solr.json
+/expoexplorer/unexpected_gn_values.py
+/solr_poster_issues.txt
