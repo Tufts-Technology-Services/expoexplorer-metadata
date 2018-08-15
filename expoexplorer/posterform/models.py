@@ -17,6 +17,7 @@ class Course(models.Model):
         ordering = ['name']
 
     name = models.CharField(max_length=200, unique=True)
+    short_name = models.CharField(max_length=50, unique=True)
 
     active = models.BooleanField(default=True)
     last_modified = models.DateTimeField(auto_now=True)

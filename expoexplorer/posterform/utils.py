@@ -4,6 +4,14 @@ from constance import config
 import requests
 
 
+def get_year(acad_year, semester):
+    if semester.lower() == 'fall':
+        return acad_year[:4]
+    else:
+        # handle spring and summer
+        return acad_year[5:]
+
+
 def get_academic_year(semester, year):
     """
     takes in a semester as a string and a year and returns the school-year
