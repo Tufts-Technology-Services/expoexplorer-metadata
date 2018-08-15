@@ -1,28 +1,21 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.contrib.auth.models import User
-from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator, FileExtensionValidator
 import uuid
-import datetime
+from constance import config
+from .storage import OverwriteStorage
+from datetime import date
 
 # Create your models here.
 
-
-def current_year():
-    return datetime.date.today().year
-
-
-def max_value_current_year(value):
-    return MaxValueValidator(current_year())(value)
-
-
-class CourseCode(models.Model):
-    code = models.CharField(max_length=20, unique=True)
-    active = models.BooleanField(default=True)
-    last_modified = models.DateTimeField(auto_now=True)
+storage = OverwriteStorage(config.BASE_PATH)
 
 
 class Course(models.Model):
-    code = models.ForeignKey(CourseCode, on_delete=models.CASCADE)
+    class Meta:
+        ordering = ['name']
+
     name = models.CharField(max_length=200, unique=True)
 
     active = models.BooleanField(default=True)
@@ -32,7 +25,20 @@ class Course(models.Model):
         return str(self.name)
 
 
+class CourseCode(models.Model):
+    code = models.CharField(max_length=20, null=True, unique=True)
+    course = models.ForeignKey(Course, null=True, on_delete=models.SET_NULL)
+    active = models.BooleanField(default=True)
+    last_modified = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return str(self.code)
+
+
 class Topic(models.Model):
+    class Meta:
+        ordering = ['name']
+
     name = models.CharField(max_length=200, unique=True)
 
     active = models.BooleanField(default=True)
@@ -43,6 +49,9 @@ class Topic(models.Model):
 
 
 class SubTopic(models.Model):
+    class Meta:
+        ordering = ['name']
+
     name = models.CharField(max_length=200, unique=True)
 
     active = models.BooleanField(default=True)
@@ -53,6 +62,9 @@ class SubTopic(models.Model):
 
 
 class Method(models.Model):
+    class Meta:
+        ordering = ['name']
+
     name = models.CharField(max_length=200, unique=True)
 
     active = models.BooleanField(default=True)
@@ -63,6 +75,9 @@ class Method(models.Model):
 
 
 class School(models.Model):
+    class Meta:
+        ordering = ['name']
+
     name = models.CharField(max_length=200, unique=True)
 
     active = models.BooleanField(default=True)
@@ -73,6 +88,9 @@ class School(models.Model):
 
 
 class Department(models.Model):
+    class Meta:
+        ordering = ['name']
+
     name = models.CharField(max_length=200, unique=True)
 
     active = models.BooleanField(default=True)
@@ -89,11 +107,11 @@ class Degree(models.Model):
     last_modified = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return str(self.display)
+        return str(self.name)
 
 
 class GeoNameId(models.Model):
-    geoname_id = models.CharField(max_length=20, verbose_name='geoname id',
+    id = models.CharField(unique=True, primary_key=True, max_length=20, verbose_name='geonames id',
                                   validators=[
                                       RegexValidator(
                                           regex='^[0-9]*$',
@@ -102,6 +120,13 @@ class GeoNameId(models.Model):
                                       ),
                                   ])
     display = models.CharField(max_length=200)
+    feature_class = models.CharField(max_length=2, null=True, blank=True)
+    feature_code = models.CharField(max_length=5, null=True, blank=True)
+
+    country_code = models.CharField(max_length=2, null=True, blank=True)
+    country_name = models.CharField(max_length=100, null=True, blank=True)
+    toponym = models.CharField(max_length=100, null=True, blank=True)
+    location_wkt = models.TextField(null=True, blank=True)
     last_modified = models.DateTimeField(auto_now=True)
 
     def __str__(self):
@@ -113,54 +138,56 @@ SEMESTER_CHOICES = (('Spring', 'Spring'),
                     ('Fall', 'Fall'))
 
 
+def validate_acad_year(value):
+    if '-' not in value:
+        raise ValidationError(
+            '{0} does not contain a dash'.format(value)
+        )
+    year_list = value.split('-')
+    start_yr = config.EARLIEST_VALID_YEAR
+    end_year = date.today().year
+    for y in year_list:
+        if not y.isdigit() or int(y) >= end_year + 1 or int(y) < start_yr:
+            raise ValidationError(
+                '{0} is not a valid year, or out of range'.format(y)
+            )
+
+
 class Poster(models.Model):
     def upload_path_handler(instance, filename):
-        return "{id}".format(id=instance.s_drive_path)
+        return "pdf/{id}.pdf".format(id=instance.id)
 
-    solr_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
-    first_name = models.CharField(max_length=200, verbose_name='First Name')
-    last_name = models.CharField(max_length=200, verbose_name='Last Name')
+    id = models.UUIDField(default=uuid.uuid4, primary_key=True, unique=True, editable=False)
 
-    degree = models.ManyToManyField(Degree, verbose_name='degree')
-    school = models.ManyToManyField(School, verbose_name='school name')
-    department = models.ManyToManyField(Department, verbose_name='department(s)')
-
-    course_name = models.ForeignKey(Course, on_delete=models.SET_NULL, verbose_name='GIS course')
+    course = models.ForeignKey(Course, on_delete=models.SET_NULL, null=True, verbose_name='GIS course')
     semester = models.CharField(max_length=20, choices=SEMESTER_CHOICES, verbose_name='semester')
 
-    year = models.IntegerField(validators=[MinValueValidator(2007), max_value_current_year])
-
+    acad_year = models.CharField(max_length=9, validators=[validate_acad_year],
+                                 verbose_name='academic year')
     title = models.CharField(max_length=200, verbose_name='title of GIS poster')
 
     topics = models.ManyToManyField(Topic, verbose_name='topic keyword(s)')
     subtopics = models.ManyToManyField(SubTopic, verbose_name='sub-topic keyword(s)')
     methods = models.ManyToManyField(Method, verbose_name='methods')
 
-    geoname_ids = models.ManyToManyField(GeoNameId)
+    geoname_ids = models.ManyToManyField(GeoNameId, blank=True, verbose_name='geonames')
 
-    # do we need this?
-    s_drive_path = models.CharField(max_length=1000, default="pass")
     '''
     pdf file of poster is uploaded into pdf_poster. 
     the upload_path_handler determines where the file is stored (prepended by MEDIA_ROOT)
     '''
 
-    pdf_poster = models.FileField(verbose_name='PDF of Poster', upload_to=upload_path_handler, max_length=500)
-
-    thumbnail_name = models.CharField(max_length=200, default='pass')
-    thumbnail_url = models.CharField(max_length=200, default='pass')
+    pdf_poster = models.FileField(verbose_name='PDF of Poster', validators=[FileExtensionValidator(['pdf'])],
+                                  upload_to=upload_path_handler, storage=storage)
 
     # This is link to download the full-sized pdf (Currently from Wordpress)
     poster_url = models.URLField(max_length=200, null=True, blank=True)
-
     is_winner = models.BooleanField(verbose_name='poster winner', default=False)
-    release_form = models.BooleanField(default=False)
+
     reviewed = models.BooleanField(default=False)
-    ranking = models.IntegerField(default=1, validators=[MaxValueValidator(5), MinValueValidator(1)])  # REMOVE DEFAULT
 
-    acad_year = models.IntegerField(validators=[MinValueValidator(2007), max_value_current_year], verbose_name='academic year')
-
-    elist = models.BooleanField(default='True', verbose_name='stay on the Tufts Job elist?')
+    # how the poster should be boosted in the rankings
+    ranking = models.IntegerField(default=3, validators=[MaxValueValidator(5), MinValueValidator(1)])  # REMOVE DEFAULT
 
     created_by = models.ForeignKey(User, related_name='+', null=True, blank=True, on_delete=models.SET_NULL)
     created_date = models.DateTimeField(auto_now_add=True)
@@ -169,9 +196,21 @@ class Poster(models.Model):
     last_modified = models.DateTimeField(auto_now=True)
 
     def __str__(self):
+        return self.title + ': ' + self.semester + ' ' + str(self.acad_year)
 
-        if self.reviewed is True:
-            rev = "Reviewed"
-        else:
-            rev = "Not Reviewed"
-        return self.FullPosterTitle + ", " + rev
+
+class StudentInfo(models.Model):
+    first_name = models.CharField(max_length=200, verbose_name='first name')
+    last_name = models.CharField(max_length=200, verbose_name='last name')
+
+    degree = models.ManyToManyField(Degree, verbose_name='degree')
+    school = models.ManyToManyField(School, verbose_name='school name')
+    department = models.ManyToManyField(Department, verbose_name='department(s)')
+
+    elist = models.BooleanField(default='True', verbose_name='stay on the Tufts Job elist?')
+    release_form = models.BooleanField(default=False)
+
+    poster = models.ForeignKey(Poster, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return self.last_name + ', ' + self.first_name

@@ -11,6 +11,8 @@ https://docs.djangoproject.com/en/2.0/ref/settings/
 """
 
 import os
+import ldap
+from django_auth_ldap.config import LDAPSearch
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,6 +33,10 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    'posterform.apps.PosterformConfig',
+    'tufts_ldap_auth',
+    'constance',
+    'constance.backends.database',
     'grappelli',
     'django.contrib.admin',
     'django.contrib.auth',
@@ -100,6 +106,34 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+AUTHENTICATION_BACKENDS = [
+    'django_auth_ldap.backend.LDAPBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+
+# LDAP
+AUTH_LDAP_SERVER_URI = "ldaps://ldap.tufts.edu:636"
+
+AUTH_LDAP_USER_SEARCH = LDAPSearch("ou=People,dc=tufts,dc=edu",
+    ldap.SCOPE_SUBTREE, "(uid=%(user)s)")
+
+# Populate the Django user from the LDAP directory.
+AUTH_LDAP_USER_ATTR_MAP = {
+    "first_name": "givenName",
+    "last_name": "sn",
+    "email": "mail"
+}
+
+# This is the default, but I like to be explicit.
+AUTH_LDAP_ALWAYS_UPDATE_USER = True
+
+# Use LDAP group membership to calculate group permissions.
+AUTH_LDAP_FIND_GROUP_PERMS = False
+
+# Cache group memberships for an hour to minimize LDAP traffic
+# AUTH_LDAP_CACHE_GROUPS = True
+# AUTH_LDAP_GROUP_CACHE_TIMEOUT = 3600
+
 
 # Internationalization
 # https://docs.djangoproject.com/en/2.0/topics/i18n/
@@ -114,9 +148,69 @@ USE_L10N = True
 
 USE_TZ = True
 
+# Grappelli config
+GRAPPELLI_ADMIN_TITLE = 'Expo Explorer'
+
+# logging
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'file': {
+            'level': 'INFO',
+            'class': 'logging.FileHandler',
+            'filename': 'debug.log',
+        },
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['file'],
+            'level': 'INFO',
+            'propagate': True,
+        },
+    },
+}
+
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/2.0/howto/static-files/
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR + '/static/'
+
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR + '/local/posters/'
+
+THUMBNAILS_SUPPORTED_SIZES = (300, 1500,)
+# constance
+CONSTANCE_IGNORE_ADMIN_VERSION_CHECK = True
+
+CONSTANCE_BACKEND = 'constance.backends.database.DatabaseBackend'
+
+CONSTANCE_CONFIG = {
+    'BASE_PATH': ('local/posters/', 'local path to pdf posters', str),
+    'BASE_THUMB_PATH': ('thumbs/', 'local path to thumbnails', str),
+    'GEONAMES_API_KEY': ('data_lab', 'Geonames api key (username)', str),
+    'GEONAMES_NAME_SEARCH_URL': ('http://api.geonames.org/search', 'URL to Geonames name search api', str),
+    'GEONAMES_ID_SEARCH_URL': ('http://api.geonames.org/getJSON', 'URL to Geonames id search api', str),
+    'FILESHARE': ('gisprojects$', 'File share to transfer posters to.', str),
+    'FILESHARE_POSTER_PATH': ('/Posters/GIS Posters/', 'Base path on File share to transfer posters to.', str),
+    'FILESHARE_SERVER': ('rstore2.tufts.ad.tufts.edu', 'Server that file share resides on', str),
+    'FILESHARE_USERNAME': ('', 'username to connect to fileshare', str),
+    'FILESHARE_PASSWD': ('', 'password to connect to fileshare', str),
+    'EARLIEST_VALID_YEAR': (2007, 'earliest valid year for a poster in the system', int),
+    'SOLR_URL': ('http://localhost:8983/solr/posters', 'solr index url', str),
+    'SOLR_USER': ('', 'solr user name', str),
+    'SOLR_PASSWD': ('', 'solr password', str),
+    'BASE_MEDIA_URL': ('http://localhost:8002/media/', 'base url for media. used for solr index. trailing slash required.')
+}
+
+
+CONSTANCE_CONFIG_FIELDSETS = {
+    'Thumbnail Conversion Options': ('BASE_PATH', 'BASE_THUMB_PATH'),
+    'Poster Transfer Fileshare': ('FILESHARE_SERVER', 'FILESHARE', 'FILESHARE_POSTER_PATH',
+                                  'FILESHARE_USERNAME', 'FILESHARE_PASSWD'),
+    'Solr': ('SOLR_URL', 'SOLR_USER', 'SOLR_PASSWD', 'BASE_MEDIA_URL'),
+    'Geonames': ('GEONAMES_NAME_SEARCH_URL', 'GEONAMES_ID_SEARCH_URL', 'GEONAMES_API_KEY'),
+    'Misc': ('EARLIEST_VALID_YEAR',),
+}
