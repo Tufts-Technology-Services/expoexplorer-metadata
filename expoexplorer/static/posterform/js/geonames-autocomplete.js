@@ -10,7 +10,6 @@ $(function () {
     fieldset += '<option value="rock">Mountain, Island, Desert, etc.</option>';
     fieldset += '<option value="spot">Locale (Airport, School, Refugee Camp, etc.)</option>';
     fieldset += '</select>';
-    console.log(fieldset);
     $ac.parent().append(fieldset);
     function getFeatureClass(){
         var val = $('#featureClass').val();

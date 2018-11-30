@@ -124,7 +124,7 @@ AUTH_LDAP_USER_ATTR_MAP = {
     "email": "mail"
 }
 
-# This is the default, but I like to be explicit.
+# default is True
 AUTH_LDAP_ALWAYS_UPDATE_USER = True
 
 # Use LDAP group membership to calculate group permissions.
@@ -134,6 +134,8 @@ AUTH_LDAP_FIND_GROUP_PERMS = False
 # AUTH_LDAP_CACHE_GROUPS = True
 # AUTH_LDAP_GROUP_CACHE_TIMEOUT = 3600
 
+AUTH_TUFTS_STAFF_DEFAULT = True
+AUTH_TUFTS_DEFAULT_GROUP = 'poster_user'
 
 # Internationalization
 # https://docs.djangoproject.com/en/2.0/topics/i18n/

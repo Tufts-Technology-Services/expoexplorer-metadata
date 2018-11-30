@@ -45,7 +45,10 @@ class AddGeonameField(ModelMultipleChoiceField):
 def get_acad_years():
     choices = []
     start_yr = config.EARLIEST_VALID_YEAR
-    end_year = date.today().year
+    today = date.today()
+    end_year = today.year
+    if today.month > 8:
+        end_year += 1
     for i in range(start_yr, end_year):
         val = '{0}-{1}'.format(i, i + 1)
         choices.append((val, val))
@@ -72,8 +75,11 @@ class PosterForm(ModelForm):
     def __init__(self, *args, **kwargs):
         super(PosterForm, self).__init__(*args, **kwargs)
         self.fields['acad_year'] = forms.ChoiceField(choices=get_acad_years())
-        self.fields['ranking'] = forms.ChoiceField(choices=get_rankings())
-        self.fields['ranking'].initial = 3
+
+        # this field doesn't appear to non-admins
+        if 'ranking' in self.fields:
+            self.fields['ranking'] = forms.ChoiceField(choices=get_rankings())
+            self.fields['ranking'].initial = 3
         self.fields['geoname_ids'].help_text = None
 
         if self.instance:  # Editing an existing instance

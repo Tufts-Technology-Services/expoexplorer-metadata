@@ -104,8 +104,6 @@ class PosterModelProcessor:
     def process_geonames(self, geoname_ids, parent_id):
 
         locations = {'geonames': [], 'countries': [], 'toponyms': []}
-        # username = config.GEONAMES_API_KEY  # make a geonames username
-        # gn = GeoNamesClient(token=username, pause=0.5)
 
         for i in geoname_ids:
             loc = {
