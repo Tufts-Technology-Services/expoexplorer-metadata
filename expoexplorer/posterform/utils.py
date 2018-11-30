@@ -108,7 +108,7 @@ def geonames_to_wkt(gn_entry):
 
 
 def add_geoname_record(gn_id):
-    print('adding new gn')
+    # print('adding new gn')
     # this is a new geonames id for the system, so we need to do a lookup and add a record
     username = config.GEONAMES_API_KEY  # make a geonames username
     gn = GeoNamesClient(token=username, pause=0.5)

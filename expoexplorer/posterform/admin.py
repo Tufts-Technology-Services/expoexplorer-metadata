@@ -11,7 +11,36 @@ from django.conf import settings
 import time
 
 # Register your models here.
-admin.site.register(StudentInfo)
+
+
+@admin.register(StudentInfo)
+class StudentInfoAdmin(admin.ModelAdmin):
+
+    def is_admin(self, request):
+        """
+        returns true if user is in the 'poster_admin' group or is a superuser
+        :param request:
+        :return:
+        """
+        query_set = Group.objects.filter(user=request.user)
+        admin = False
+        for g in query_set:
+            if g.name == 'poster_admin':
+                admin = True
+        return admin or request.user.is_superuser
+
+    def get_queryset(self, request):
+        """
+        if the user is not an admin, the queryset they have access to via the admin interface is
+        limited to records they created. After the metadata is reviewed the student is no longer able to access.
+        :param request:
+        :return:
+        """
+        qs = super(StudentInfoAdmin, self).get_queryset(request)
+        if self.is_admin(request):
+            return qs
+        posters = Poster.objects.filter(created_by=request.user, reviewed=False)
+        return qs.filter(poster__in=posters)
 
 
 @admin.register(Degree)
@@ -62,7 +91,7 @@ class StudentInfoInline(admin.StackedInline):
     def get_extra(self, request, obj=None, **kwargs):
         extra = 1
         if obj:
-            if obj.studentinfo_set.count() > 0:
+            if obj.studentinfo_set is None or obj.studentinfo_set.count() > 0:
                 extra = 0
         return extra
 
@@ -294,6 +323,8 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         :return:
         """
         s = self.get_students(obj)
+        if s is None:
+            return ''
         name_display = "; ".join([
             s.last_name + ', ' + s.first_name for s in s
         ])
@@ -319,6 +350,8 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         :return:
         """
         s = self.get_students(obj)
+        if s is None:
+            return ''
         display = "; ".join([
             ','.join(self.get_schools_for_student(s)) for s in s
         ])
@@ -344,7 +377,8 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         :return:
         """
         s = self.get_students(obj)
-
+        if s is None:
+            return ''
         display = "; ".join([
             ','.join(self.get_depts_for_student(s)) for s in s
         ])
@@ -359,6 +393,8 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         :return:
         """
         s = self.get_students(obj)
+        if s is None:
+            return ''
         rf = True
         for i in s:
             rf = rf and i.release_form
@@ -378,7 +414,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
 
     list_filter = ('course', 'topics', 'subtopics', 'methods', 'is_winner', 'reviewed',
                    'semester', 'acad_year', 'studentinfo__school', 'studentinfo__department',
-                   'studentinfo__degree', 'studentinfo__release_form', 'studentinfo__elist')
+                   'studentinfo__degree', 'studentinfo__release_form', 'studentinfo__elist', 'printed')
 
     def get_list_filter(self, request):
         if self.is_admin(request):
@@ -415,7 +451,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
                     ('Course', {'fields': ('course', 'semester', 'acad_year')}),
                     ('Poster', {'fields': ('pdf_poster', 'show_thumbnail', 'title', 'topics', 'subtopics', 'methods',
                                            'geoname_ids')}),
-                    ('Info', {'fields': ('ranking', 'is_winner', 'reviewed', 'created', 'modified')}))
+                    ('Info', {'fields': ('ranking', 'is_winner', 'printed', 'reviewed', 'created', 'modified')}))
         else:
             return (('Students', {'classes': ('placeholder studentinfo_set-group',), 'fields': ()}),
                     ('Course', {'fields': ('course', 'semester', 'acad_year')}),
@@ -444,6 +480,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
             print('generating thumbnails')  # TODO: move to logging
             tg = ThumbGenerator()
             tg.generate(Poster.objects.get(pk=obj.pk))
+
 
 
 

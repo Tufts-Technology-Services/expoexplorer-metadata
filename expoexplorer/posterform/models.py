@@ -146,7 +146,11 @@ def validate_acad_year(value):
         )
     year_list = value.split('-')
     start_yr = config.EARLIEST_VALID_YEAR
-    end_year = date.today().year
+    today = date.today()
+    end_year = today.year
+    # if it's the fall, the academic year value contains next year
+    if today.month > 8:
+        end_year += 1
     for y in year_list:
         if not y.isdigit() or int(y) >= end_year + 1 or int(y) < start_yr:
             raise ValidationError(
@@ -186,9 +190,10 @@ class Poster(models.Model):
     is_winner = models.BooleanField(verbose_name='poster winner', default=False)
 
     reviewed = models.BooleanField(default=False)
+    printed = models.BooleanField(default=False)
 
     # how the poster should be boosted in the rankings
-    ranking = models.IntegerField(default=3, validators=[MaxValueValidator(5), MinValueValidator(1)])  # REMOVE DEFAULT
+    ranking = models.IntegerField(default=3, validators=[MaxValueValidator(5), MinValueValidator(1)])
 
     created_by = models.ForeignKey(User, related_name='+', null=True, blank=True, on_delete=models.SET_NULL)
     created_date = models.DateTimeField(auto_now_add=True)
@@ -201,6 +206,9 @@ class Poster(models.Model):
 
 
 class StudentInfo(models.Model):
+    class Meta:
+        verbose_name_plural = "student info"
+
     first_name = models.CharField(max_length=200, verbose_name='first name')
     last_name = models.CharField(max_length=200, verbose_name='last name')
 

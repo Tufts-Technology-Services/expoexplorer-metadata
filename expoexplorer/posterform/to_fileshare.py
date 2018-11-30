@@ -40,14 +40,9 @@ def to_filename(name):
 def transfer_poster(poster_model):
 
     generated_path, generated_filename = generate_filename(poster_model)
-    print(generated_path)
-    print(generated_filename)
-
     path = os.path.join(config.FILESHARE_POSTER_PATH, generated_path)
-    print(path)
 
     poster_path = os.path.join(settings.MEDIA_ROOT, poster_model.pdf_poster.name)
-    print(poster_path)
 
     fsh = FileShareHandler(userID=config.FILESHARE_USERNAME, password=config.FILESHARE_PASSWD,
                            server_name=config.FILESHARE_SERVER, share=config.FILESHARE)

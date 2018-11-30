@@ -28,7 +28,6 @@ class ImageMagickConvertWrapper:
             print('error: {}'.format(e.output))
             raise e
 
-
     @staticmethod
     def get_size(pdf_file):
         """
