@@ -1,4 +1,5 @@
 import subprocess
+import logging
 
 
 class ImageMagickConvertWrapper:
@@ -7,6 +8,7 @@ class ImageMagickConvertWrapper:
     requires pdftoppm utility to be installed on the local machine
     """
     def __init__(self, pdf_file):
+        self.logger = logging.getLogger('ImageMagickConvertWrapper')
         self.pdf_file = pdf_file
 
     def convert(self, tgt_filename, long_edge_tgt):
@@ -21,11 +23,11 @@ class ImageMagickConvertWrapper:
         try:
             s = subprocess.check_output(['convert', self.pdf_file + '[0]', '-strip', '-flatten', '-resize', size_str, '-background',
                                          'white', tgt_filename])
-            print(s)
-            print('No errors reported by ImageMagick')
+            self.logger.debug(s)
+            self.logger.debug('No errors reported by ImageMagick')
         except subprocess.CalledProcessError as e:
-            print(e)
-            print('error: {}'.format(e.output))
+            self.logger.error(e)
+            self.logger.error('error: {}'.format(e.output))
             raise e
 
     @staticmethod

@@ -1,5 +1,7 @@
 from .create_thumbnail import ThumbnailCreator
+from django.conf import settings
 from constance import config
+import os
 
 
 class ThumbGenerator:
@@ -8,9 +10,9 @@ class ThumbGenerator:
         self.sizes = sizes
 
     def generate(self, poster_inst, overwrite=True):
-        base = config.BASE_PATH
-        path = base + poster_inst.pdf_poster.name
+        base = settings.MEDIA_ROOT
+        path = os.path.join(base, poster_inst.pdf_poster.name)
 
         for s in self.sizes:
-            tc = ThumbnailCreator(path, config.BASE_PATH + config.BASE_THUMB_PATH)
+            tc = ThumbnailCreator(path, os.path.join(base, config.BASE_THUMB_PATH))
             tc.create(s, overwrite)

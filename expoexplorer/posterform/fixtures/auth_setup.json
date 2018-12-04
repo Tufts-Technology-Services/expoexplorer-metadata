@@ -1,1 +1,47 @@
-[{"model": "auth.group", "pk": 2, "fields": {"name": "poster_admin", "permissions": [20, 21, 22, 56, 57, 58]}}, {"model": "auth.group", "pk": 3, "fields": {"name": "poster_user", "permissions": [20, 21, 22, 56, 57, 58]}}]
+[
+  {
+    "model": "auth.group",
+    "pk": 2,
+    "fields": {
+      "name": "poster_admin",
+      "permissions": [
+        20,
+        21,
+        22,
+        56,
+        57,
+        58
+      ]
+    }
+  },
+  {
+    "model": "auth.group",
+    "pk": 3,
+    "fields": {
+      "name": "poster_user",
+      "permissions": [
+        20,
+        21,
+        22,
+        56,
+        57,
+        58
+      ]
+    }
+  },
+  {
+    "model": "auth.group",
+    "pk": 4,
+    "fields": {
+      "name": "poster_editor",
+      "permissions": [
+        20,
+        21,
+        65,
+        56,
+        57,
+        58
+      ]
+    }
+  }
+]

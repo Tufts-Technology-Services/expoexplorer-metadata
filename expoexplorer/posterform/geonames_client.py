@@ -1,5 +1,6 @@
 import requests
 import time
+import logging
 from constance import config
 
 
@@ -14,6 +15,7 @@ class GeoNamesClient:
         """
         self.access_token = token
         self.pause = pause
+        self.logger = logging.getLogger('GeoNamesClient')
 
     def get_entry(self, geoname_id, style="full", retry_attempts=0):
         """
@@ -37,7 +39,7 @@ class GeoNamesClient:
         try:
             response = requests.get(gn_url, params=params, timeout=5)
         except requests.exceptions.Timeout as e:
-            print(e)
+            self.logger.error(e)
             if retry_attempts > 0:
                 retry_attempts -= 1
                 return self.get_entry(geoname_id, retry_attempts=retry_attempts)
@@ -81,7 +83,7 @@ class GeoNamesClient:
         try:
             response = requests.get(gn_url, params=params, timeout=5)
         except requests.exceptions.Timeout as e:
-            print(e)
+            self.logger.error(e)
             if retry_attempts > 0:
                 retry_attempts -= 1
                 return self.search_name(name, retry_attempts=retry_attempts)
