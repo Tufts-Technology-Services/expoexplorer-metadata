@@ -37,8 +37,11 @@ class StudentInfoAdmin(admin.ModelAdmin):
         :return:
         """
         qs = super(StudentInfoAdmin, self).get_queryset(request)
-        if self.is_admin(request):
+        # temporary
+        if request.user.username == 'cbarne02':
             return qs
+        if self.is_admin(request):
+            return qs.filter(poster__created_date__gt='2018-11-01')
         posters = Poster.objects.filter(created_by=request.user, reviewed=False)
         return qs.filter(poster__in=posters)
 
@@ -151,10 +154,23 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         """
         query_set = Group.objects.filter(user=request.user)
         admin = False
+        admin_roles = ['poster_admin', 'poster_editor']
         for g in query_set:
-            if g.name == 'poster_admin':
+            if g.name in admin_roles:
                 admin = True
         return admin or request.user.is_superuser
+
+    def get_role(self, request):
+        groups = Group.objects.filter(user=request.user)
+        role = 'viewer'
+        if request.user.is_superuser:
+            return 'admin'
+        for g in groups:
+            if g.name.endswith('_admin'):
+                return 'admin'
+            elif g.name.endswith('_editor'):
+                role = 'editor'
+        return role
 
     def get_queryset(self, request):
         """
@@ -164,8 +180,11 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         :return:
         """
         qs = super(PosterAdmin, self).get_queryset(request)
-        if self.is_admin(request):
+        # temporary
+        if request.user.username == 'cbarne02':
             return qs
+        if self.is_admin(request):
+            return qs.filter(created_date__gt='2018-11-01')
         return qs.filter(created_by=request.user, reviewed=False)
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
@@ -230,7 +249,9 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         """
         if obj.pk and obj.pdf_poster:
             url = settings.MEDIA_URL + 'thumbs/1500/' + str(obj.id) + '.png' + self.cache_buster()
-            return mark_safe('<img src="' + url + '" style="max-width: 500px;max-height: 500px;"/>')
+            pdf_url = settings.MEDIA_URL + 'pdf/' + str(obj.id) + '.pdf'
+            img = '<img src="' + url + '" style="max-width: 500px;max-height: 500px;"/>'
+            return mark_safe('<a href="' + pdf_url + '">' + img + '</a>')
         else:
             return mark_safe('<span>no pdf uploaded</span>')
 
@@ -386,26 +407,6 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
 
     departments_display.short_description = 'departments'
 
-    def release_form(self, obj):
-        """
-        displays false icon if release form value is false for any related StudentInfo (list view)
-        :param obj:
-        :return:
-        """
-        s = self.get_students(obj)
-        if s is None:
-            return ''
-        rf = True
-        for i in s:
-            rf = rf and i.release_form
-        # TODO: properly reference static
-        if rf:
-            return mark_safe('<img src="/static/admin/img/icon-yes.svg" alt="True">')
-        else:
-            return mark_safe('<img src="/static/admin/img/icon-no.svg" alt="False">')
-
-    release_form.short_description = 'release form'
-
     readonly_fields = ['created', 'modified', 'show_thumbnail']
 
     search_fields = ['title', 'course__name', 'course__coursecode__code', 'topics__name', 'subtopics__name',
@@ -414,7 +415,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
 
     list_filter = ('course', 'topics', 'subtopics', 'methods', 'is_winner', 'reviewed',
                    'semester', 'acad_year', 'studentinfo__school', 'studentinfo__department',
-                   'studentinfo__degree', 'studentinfo__release_form', 'studentinfo__elist', 'printed')
+                   'studentinfo__degree', 'release_form', 'studentinfo__elist', 'printed')
 
     def get_list_filter(self, request):
         if self.is_admin(request):
@@ -446,17 +447,31 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         :param kwargs:
         :return:
         """
-        if self.is_admin(request):
-            return (('Students', {'classes': ('placeholder studentinfo_set-group',), 'fields': ()}),
-                    ('Course', {'fields': ('course', 'semester', 'acad_year')}),
-                    ('Poster', {'fields': ('pdf_poster', 'show_thumbnail', 'title', 'topics', 'subtopics', 'methods',
-                                           'geoname_ids')}),
-                    ('Info', {'fields': ('ranking', 'is_winner', 'printed', 'reviewed', 'created', 'modified')}))
-        else:
-            return (('Students', {'classes': ('placeholder studentinfo_set-group',), 'fields': ()}),
-                    ('Course', {'fields': ('course', 'semester', 'acad_year')}),
-                    ('Poster', {'fields': ('pdf_poster', 'show_thumbnail', 'title', 'topics', 'subtopics', 'methods',
-                                           'geoname_ids')}))
+        fieldsets = {
+            'admin': (
+                ('Students', {'classes': ('placeholder studentinfo_set-group',), 'fields': ()}),
+                ('Course', {'fields': ('course', 'semester', 'acad_year')}),
+                ('Poster', {'fields': ('pdf_poster', 'show_thumbnail', 'title', 'topics', 'subtopics', 'methods',
+                                       'geoname_ids')}),
+                ('Info', {'fields': ('release_form', 'printed', 'ranking', 'is_winner', 'reviewed',
+                                     'created', 'modified')})
+            ),
+            'editor': (
+                ('Info', {'fields': ('show_thumbnail', 'release_form', 'printed', 'created', 'modified')}),
+                ('Students', {'classes': ('placeholder studentinfo_set-group',), 'fields': ()}),
+                ('Course', {'fields': ('course', 'semester', 'acad_year')}),
+                ('Poster', {'fields': ('pdf_poster', 'show_thumbnail', 'title', 'topics', 'subtopics',
+                                       'methods', 'geoname_ids')})
+
+            ),
+            'viewer': (
+                ('Students', {'classes': ('placeholder studentinfo_set-group',), 'fields': ()}),
+                ('Course', {'fields': ('course', 'semester', 'acad_year')}),
+                ('Poster', {'fields': ('pdf_poster', 'show_thumbnail', 'title', 'topics', 'subtopics',
+                                       'methods', 'geoname_ids')})
+            )
+        }
+        return fieldsets[self.get_role(request)]
 
     actions = ['export_as_csv']
 
@@ -477,7 +492,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         super().save_model(request, obj, form, change)
         # we only want to generate thumbnails if a new pdf has been uploaded
         if 'pdf_poster' in request.FILES:
-            print('generating thumbnails')  # TODO: move to logging
+            # print('generating thumbnails')
             tg = ThumbGenerator()
             tg.generate(Poster.objects.get(pk=obj.pk))
 

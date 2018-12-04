@@ -190,7 +190,6 @@ CONSTANCE_IGNORE_ADMIN_VERSION_CHECK = True
 CONSTANCE_BACKEND = 'constance.backends.database.DatabaseBackend'
 
 CONSTANCE_CONFIG = {
-    'BASE_PATH': ('local/posters/', 'local path to pdf posters', str),
     'BASE_THUMB_PATH': ('thumbs/', 'local path to thumbnails', str),
     'GEONAMES_API_KEY': ('data_lab', 'Geonames api key (username)', str),
     'GEONAMES_NAME_SEARCH_URL': ('http://api.geonames.org/search', 'URL to Geonames name search api', str),

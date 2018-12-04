@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator, FileExtensionValidator
 import uuid
@@ -9,7 +10,7 @@ from datetime import date
 
 # Create your models here.
 
-storage = OverwriteStorage(config.BASE_PATH)
+storage = OverwriteStorage(settings.MEDIA_ROOT)
 
 
 class Course(models.Model):
@@ -187,6 +188,9 @@ class Poster(models.Model):
 
     # This is link to download the full-sized pdf (Currently from Wordpress)
     poster_url = models.URLField(max_length=200, null=True, blank=True)
+
+    release_form = models.BooleanField(default=False, verbose_name='signed release form')
+
     is_winner = models.BooleanField(verbose_name='poster winner', default=False)
 
     reviewed = models.BooleanField(default=False)
@@ -217,7 +221,6 @@ class StudentInfo(models.Model):
     department = models.ManyToManyField(Department, verbose_name='department(s)')
 
     elist = models.BooleanField(default='True', verbose_name='stay on the Tufts Job elist?')
-    release_form = models.BooleanField(default=False)
 
     poster = models.ForeignKey(Poster, on_delete=models.CASCADE)
 
