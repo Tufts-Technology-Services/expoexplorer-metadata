@@ -2,13 +2,13 @@ from django import forms
 from django.contrib import admin
 from django.contrib.auth.models import Group
 
-from .generate_thumbs import ThumbGenerator
 from .forms import PosterForm, StudentInfoForm
 from .export import ExportCsvMixin
 from .models import CourseCode, Course, Method, Topic, SubTopic, Department, School, Degree, Poster, StudentInfo
 from django.utils.safestring import mark_safe
 from django.conf import settings
 import time
+from .jobs import process_thumbnails
 
 # Register your models here.
 
@@ -248,10 +248,20 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         :return:
         """
         if obj.pk and obj.pdf_poster:
-            url = settings.MEDIA_URL + 'thumbs/1500/' + str(obj.id) + '.png' + self.cache_buster()
-            pdf_url = settings.MEDIA_URL + 'pdf/' + str(obj.id) + '.pdf'
-            img = '<img src="' + url + '" style="max-width: 500px;max-height: 500px;"/>'
-            return mark_safe('<a href="' + pdf_url + '">' + img + '</a>')
+            if obj.thumbnail_status == 'complete':
+                url = settings.MEDIA_URL + 'thumbs/1500/' + str(obj.id) + '.png' + self.cache_buster()
+                pdf_url = settings.MEDIA_URL + 'pdf/' + str(obj.id) + '.pdf'
+                img = '<img src="' + url + '" style="max-width: 500px;max-height: 500px;"/>'
+                return mark_safe('<a href="' + pdf_url + '">' + img + '</a>')
+
+            elif obj.thumbnail_status == 'processing':
+                url = settings.STATIC_URL + 'img/processing.gif'
+                return mark_safe('<img src="' + url + '"/>')
+            elif obj.thumbnail_status == 'failed':
+                return mark_safe('<span>thumbnail processing failed!</span>')
+            elif obj.thumbnail_status == 'unset':
+                return mark_safe('<span>thumbnail not processed</span>')
+
         else:
             return mark_safe('<span>no pdf uploaded</span>')
 
@@ -265,8 +275,16 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         :return:
         """
         if obj.pk and obj.pdf_poster:
-            url = settings.MEDIA_URL + 'thumbs/300/' + str(obj.id) + '.png' + self.cache_buster()
-            return mark_safe('<img src="' + url + '"/>')
+            if obj.thumbnail_status == 'complete':
+                url = settings.MEDIA_URL + 'thumbs/300/' + str(obj.id) + '.png' + self.cache_buster()
+                return mark_safe('<img src="' + url + '"/>')
+            elif obj.thumbnail_status == 'processing':
+                url = settings.STATIC_URL + 'img/processing.gif'
+                return mark_safe('<img src="' + url + '"/>')
+            elif obj.thumbnail_status == 'failed':
+                return mark_safe('<span>thumbnail processing failed!</span>')
+            elif obj.thumbnail_status == 'unset':
+                return mark_safe('<span>thumbnail not processed</span>')
         else:
             return mark_safe('<span>no pdf uploaded</span>')
 
@@ -493,8 +511,9 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         # we only want to generate thumbnails if a new pdf has been uploaded
         if 'pdf_poster' in request.FILES:
             # print('generating thumbnails')
-            tg = ThumbGenerator()
-            tg.generate(Poster.objects.get(pk=obj.pk))
+            # generate thumbnails asynchronously
+            process_thumbnails.delay(Poster.objects.get(pk=obj.pk))
+
 
 
 

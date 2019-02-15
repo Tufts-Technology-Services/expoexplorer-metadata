@@ -186,6 +186,7 @@ class Poster(models.Model):
     pdf_poster = models.FileField(verbose_name='PDF of Poster', validators=[FileExtensionValidator(['pdf'])],
                                   upload_to=upload_path_handler, storage=storage)
 
+    thumbnail_status = models.CharField(max_length=10, blank=True, default='unset')
     # This is link to download the full-sized pdf (Currently from Wordpress)
     poster_url = models.URLField(max_length=200, null=True, blank=True)
 
