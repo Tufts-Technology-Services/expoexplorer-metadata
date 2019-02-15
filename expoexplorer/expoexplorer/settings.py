@@ -11,8 +11,6 @@ https://docs.djangoproject.com/en/2.0/ref/settings/
 """
 
 import os
-import ldap
-from django_auth_ldap.config import LDAPSearch
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -34,9 +32,10 @@ ALLOWED_HOSTS = []
 
 INSTALLED_APPS = [
     'posterform.apps.PosterformConfig',
-    'tufts_ldap_auth',
+    'shibboleth',
     'constance',
     'constance.backends.database',
+    'django_rq',
     'grappelli',
     'django.contrib.admin',
     'django.contrib.auth',
@@ -52,6 +51,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'shibboleth.middleware.ShibbolethRemoteUserMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -107,35 +107,24 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 AUTHENTICATION_BACKENDS = [
-    'django_auth_ldap.backend.LDAPBackend',
+    'shibboleth.backends.ShibbolethRemoteUserBackend',
     'django.contrib.auth.backends.ModelBackend',
 ]
 
-# LDAP
-AUTH_LDAP_SERVER_URI = "ldaps://ldap.tufts.edu:636"
 
-AUTH_LDAP_USER_SEARCH = LDAPSearch("ou=People,dc=tufts,dc=edu",
-    ldap.SCOPE_SUBTREE, "(uid=%(user)s)")
+# Shibboleth
+LOGIN_URL = 'https://your_domain.edu/Shibboleth.sso/Login'
 
-# Populate the Django user from the LDAP directory.
-AUTH_LDAP_USER_ATTR_MAP = {
-    "first_name": "givenName",
-    "last_name": "sn",
-    "email": "mail"
+SHIBBOLETH_ATTRIBUTE_MAP = {
+    "shib-user": (True, "username"),
+    "shib-given-name": (True, "first_name"),
+    "shib-sn": (True, "last_name"),
+    "shib-mail": (False, "email"),
 }
 
-# default is True
-AUTH_LDAP_ALWAYS_UPDATE_USER = True
+SHIB_STAFF_DEFAULT = True
+SHIB_DEFAULT_GROUP = 'poster_user'
 
-# Use LDAP group membership to calculate group permissions.
-AUTH_LDAP_FIND_GROUP_PERMS = False
-
-# Cache group memberships for an hour to minimize LDAP traffic
-# AUTH_LDAP_CACHE_GROUPS = True
-# AUTH_LDAP_GROUP_CACHE_TIMEOUT = 3600
-
-AUTH_TUFTS_STAFF_DEFAULT = True
-AUTH_TUFTS_DEFAULT_GROUP = 'poster_user'
 
 # Internationalization
 # https://docs.djangoproject.com/en/2.0/topics/i18n/
@@ -214,4 +203,12 @@ CONSTANCE_CONFIG_FIELDSETS = {
     'Solr': ('SOLR_URL', 'SOLR_USER', 'SOLR_PASSWD', 'BASE_MEDIA_URL'),
     'Geonames': ('GEONAMES_NAME_SEARCH_URL', 'GEONAMES_ID_SEARCH_URL', 'GEONAMES_API_KEY'),
     'Misc': ('EARLIEST_VALID_YEAR',),
+}
+
+RQ_QUEUES = {
+    'thumbnail': {
+        'HOST': 'localhost',
+        'PORT': 6379,
+        'DB': 0,
+    }
 }
