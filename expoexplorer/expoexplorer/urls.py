@@ -25,6 +25,6 @@ urlpatterns = [
     path('grappelli/', include('grappelli.urls')),  # grappelli URLS
     path('admin/', admin.site.urls),
     path('posters/', include('posterform.urls')),
-    path('django-rq/', include('django_rq.urls')),
+    path('admin/django-rq/', include('django_rq.urls')),
     path('', RedirectView.as_view(url='/admin/posterform/poster', permanent=False), name='index')
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
