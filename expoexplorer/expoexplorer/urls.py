@@ -14,6 +14,7 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
+from django.contrib.auth.decorators import user_passes_test
 from django.urls import path
 from django.urls.conf import include
 from django.conf import settings
@@ -25,6 +26,6 @@ urlpatterns = [
     path('grappelli/', include('grappelli.urls')),  # grappelli URLS
     path('admin/', admin.site.urls),
     path('posters/', include('posterform.urls')),
-    path('admin/django-rq/', include('django_rq.urls')),
+    path('admin/django-rq/', user_passes_test(lambda u: u.is_superuser)(include('django_rq.urls'))),
     path('', RedirectView.as_view(url='/admin/posterform/poster', permanent=False), name='index')
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
