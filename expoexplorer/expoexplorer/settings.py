@@ -115,14 +115,7 @@ AUTHENTICATION_BACKENDS = [
 # Shibboleth
 LOGIN_URL = 'https://your_domain.edu/Shibboleth.sso/Login'
 
-SHIBBOLETH_ATTRIBUTE_MAP = {
-    "shib-user": (True, "username"),
-    "shib-given-name": (True, "first_name"),
-    "shib-sn": (True, "last_name"),
-    "shib-mail": (False, "email"),
-}
-
-SHIB_STAFF_DEFAULT = True
+IS_STAFF_DEFAULT = True
 SHIB_DEFAULT_GROUP = 'poster_user'
 
 

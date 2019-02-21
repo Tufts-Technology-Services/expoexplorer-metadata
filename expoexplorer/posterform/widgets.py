@@ -53,12 +53,14 @@ class GeonamesAutocompleteMixin:
                 'grappelli/jquery/jquery.min.js',
                 'admin/js/vendor/select2/select2.full.js',
                 'posterform/js/geonames-autocomplete.js',
+                'posterform/js/prevent-doublesubmit.js',
             ),
             css={
                 'screen': (
                     'admin/css/vendor/select2/select2.css',
                     'admin/css/autocomplete.css',
                     'posterform/css/geonames-autocomplete.css',
+                    'posterform/css/prevent-doublesubmit.css',
                 ),
             },
         )
