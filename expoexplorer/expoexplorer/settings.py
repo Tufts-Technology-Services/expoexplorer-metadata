@@ -52,11 +52,16 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'shibboleth.middleware.ShibbolethRemoteUserMiddleware',
+    'expoexplorer.middleware.RequireSuperuserMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
 ROOT_URLCONF = 'expoexplorer.urls'
+
+SUPERUSER_REQUIRED_URLS = (
+    r'/admin/django-rq/(.*)$',
+)
 
 TEMPLATES = [
     {
@@ -190,11 +195,9 @@ CONSTANCE_CONFIG = {
 
 
 CONSTANCE_CONFIG_FIELDSETS = {
-    'Thumbnail Conversion Options': ('BASE_PATH', 'BASE_THUMB_PATH'),
-    'Poster Transfer Fileshare': ('FILESHARE_SERVER', 'FILESHARE', 'FILESHARE_POSTER_PATH',
-                                  'FILESHARE_USERNAME', 'FILESHARE_PASSWD'),
-    'Solr': ('SOLR_URL', 'SOLR_USER', 'SOLR_PASSWD', 'BASE_MEDIA_URL'),
-    'Geonames': ('GEONAMES_NAME_SEARCH_URL', 'GEONAMES_ID_SEARCH_URL', 'GEONAMES_API_KEY'),
+    'Thumbnail Conversion Options': ('BASE_THUMB_PATH',),
+    'Solr': ('SOLR_URL', 'SOLR_USER', 'SOLR_PASSWD', 'BASE_MEDIA_URL',),
+    'Geonames': ('GEONAMES_NAME_SEARCH_URL', 'GEONAMES_ID_SEARCH_URL', 'GEONAMES_API_KEY',),
     'Misc': ('EARLIEST_VALID_YEAR',),
 }
 

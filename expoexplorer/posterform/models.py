@@ -1,7 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.conf import settings
-from django.contrib.auth.models import User
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator, FileExtensionValidator
 import uuid
 from constance import config
@@ -200,10 +199,12 @@ class Poster(models.Model):
     # how the poster should be boosted in the rankings
     ranking = models.IntegerField(default=3, validators=[MaxValueValidator(5), MinValueValidator(1)])
 
-    created_by = models.ForeignKey(User, related_name='+', null=True, blank=True, on_delete=models.SET_NULL)
+    # created_by = models.ForeignKey(User, related_name='+', null=True, blank=True, on_delete=models.SET_NULL)
+    created_by = models.CharField(max_length=10, null=True, blank=True)
     created_date = models.DateTimeField(auto_now_add=True)
 
-    last_modified_by = models.ForeignKey(User, related_name='+', null=True, blank=True, on_delete=models.SET_NULL)
+    #last_modified_by = models.ForeignKey(User, related_name='+', null=True, blank=True, on_delete=models.SET_NULL)
+    last_modified_by = models.CharField(max_length=10, null=True, blank=True)
     last_modified = models.DateTimeField(auto_now=True)
 
     def __str__(self):
