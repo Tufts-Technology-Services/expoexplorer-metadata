@@ -37,12 +37,10 @@ class StudentInfoAdmin(admin.ModelAdmin):
         :return:
         """
         qs = super(StudentInfoAdmin, self).get_queryset(request)
-        # temporary
-        if request.user.username == 'cbarne02':
-            return qs
+
         if self.is_admin(request):
-            return qs.filter(poster__created_date__gt='2018-11-01')
-        posters = Poster.objects.filter(created_by=request.user, reviewed=False)
+            return qs
+        posters = Poster.objects.filter(created_by=request.user.username, reviewed=False)
         return qs.filter(poster__in=posters)
 
 
@@ -180,11 +178,9 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         :return:
         """
         qs = super(PosterAdmin, self).get_queryset(request)
-        # temporary
-        if request.user.username == 'cbarne02':
-            return qs
+
         if self.is_admin(request):
-            return qs.filter(created_date__gt='2018-11-01')
+            return qs
         return qs.filter(created_by=request.user, reviewed=False)
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
@@ -202,7 +198,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         def get_by(obj):
             cb = None
             if obj.created_by:
-                cb = obj.created_by.username
+                cb = obj.created_by
             return cb or ''
 
         def get_date(obj):
@@ -221,7 +217,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         def get_by(obj):
             lm = None
             if obj.last_modified_by:
-                lm = obj.last_modified_by.username
+                lm = obj.last_modified_by
             return lm or ''
 
         def get_date(obj):
@@ -505,8 +501,8 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         """
         if not obj.pk:
             # Only set created_by during the first save.
-            obj.created_by = request.user
-        obj.last_modified_by = request.user
+            obj.created_by = request.user.username
+        obj.last_modified_by = request.user.username
         super().save_model(request, obj, form, change)
         # we only want to generate thumbnails if a new pdf has been uploaded
         if 'pdf_poster' in request.FILES:
