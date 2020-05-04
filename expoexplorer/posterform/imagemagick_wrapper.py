@@ -21,7 +21,7 @@ class ImageMagickConvertWrapper:
         print('converting {0} to {1} using ImageMagick directly...'.format(self.pdf_file, tgt_filename))
         size_str = str(long_edge_tgt) + 'x' + str(long_edge_tgt)
         try:
-            s = subprocess.check_output(['convert', self.pdf_file + '[0]', '-strip', '-flatten', '-resize', size_str, '-background',
+            s = subprocess.check_output(['convert', self.pdf_file + '[0]', '-strip', '-resize', size_str, '-background',
                                          'white', tgt_filename])
             self.logger.debug(s)
             self.logger.debug('No errors reported by ImageMagick')

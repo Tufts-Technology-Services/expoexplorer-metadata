@@ -423,9 +423,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
 
     readonly_fields = ['created', 'modified', 'show_thumbnail']
 
-    search_fields = ['title', 'course__name', 'course__coursecode__code', 'topics__name', 'subtopics__name',
-                     'methods__name', 'studentinfo__last_name', 'studentinfo__department__name',
-                     'studentinfo__school__name']
+    search_fields = ['title', 'course__name', 'studentinfo__last_name', 'studentinfo__department__name']
 
     list_filter = ('course', 'topics', 'subtopics', 'methods', 'is_winner', 'reviewed',
                    'semester', 'acad_year', 'studentinfo__school', 'studentinfo__department',
@@ -482,7 +480,8 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
                 ('Students', {'classes': ('placeholder studentinfo_set-group',), 'fields': ()}),
                 ('Course', {'fields': ('course', 'semester', 'acad_year')}),
                 ('Poster', {'fields': ('pdf_poster', 'show_thumbnail', 'title', 'topics', 'subtopics',
-                                       'methods', 'geoname_ids')})
+                                       'methods', 'geoname_ids')}),
+                ('Release Form', {'fields': ('release_form',)})
             )
         }
         return fieldsets[self.get_role(request)]

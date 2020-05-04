@@ -1,7 +1,7 @@
 import json
 
 from django.contrib.auth.decorators import user_passes_test
-from django.http.response import HttpResponse
+from django.http.response import HttpResponse, JsonResponse
 from constance import config
 
 from .model_to_solr_processor import PosterModelProcessor
@@ -11,8 +11,16 @@ from .generate_thumbs import ThumbGenerator
 from .models import Poster
 from .geonames_client import GeoNamesClient
 
+import os
 # Create your views here.
 
+'''
+def test_attr(request):
+    test = []
+    for k in os.environ:
+        test.append(k)
+    return JsonResponse({'env_vars': test, 'remote_user': request.META['REMOTE_USER']})
+'''
 
 @user_passes_test(lambda u: u.is_superuser)
 def reindex_posters(request):

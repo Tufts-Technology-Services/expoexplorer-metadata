@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.forms.models import ModelForm, ModelMultipleChoiceField
 
 from .utils import upsert_geoname
-from .widgets import GeonamesAutocompleteSelectMultiple
+from .widgets import GeonamesAutocompleteSelectMultiple, PosterReleaseCheckboxInput
 from .models import Poster, GeoNameId, Course, Degree, School, Department, Topic, SubTopic, Method, StudentInfo
 from constance import config
 from datetime import date
@@ -69,19 +69,20 @@ class PosterForm(ModelForm):
         model = Poster
         exclude = []
         widgets = {'geoname_ids': GeonamesAutocompleteSelectMultiple, 'methods': forms.CheckboxSelectMultiple,
-                   'topics': forms.CheckboxSelectMultiple}
+                   'topics': forms.CheckboxSelectMultiple, 'release_form': PosterReleaseCheckboxInput}
         field_classes = {'geoname_ids': AddGeonameField}
 
     def __init__(self, *args, **kwargs):
         super(PosterForm, self).__init__(*args, **kwargs)
-        self.fields['acad_year'] = forms.ChoiceField(choices=get_acad_years())
-
+        self.fields['acad_year'] = forms.ChoiceField(choices=get_acad_years(), label="Academic Year")
+        
         # this field doesn't appear to non-admins
         if 'ranking' in self.fields:
             self.fields['ranking'] = forms.ChoiceField(choices=get_rankings())
             self.fields['ranking'].initial = 3
-        self.fields['geoname_ids'].help_text = None
 
+        self.fields['geoname_ids'].help_text = 'Where is your project located in the world? Be as specific as possible.'
+        self.fields['geoname_ids'].label = 'Area of Study'
         if self.instance:  # Editing an existing instance
             self.fields['course'].queryset = Course.objects.filter(active=True)
             self.fields['topics'].queryset = Topic.objects.filter(active=True)
@@ -98,7 +99,7 @@ class StudentInfoForm(ModelForm):
 
     def __init__(self, *args, **kwargs):
         super(StudentInfoForm, self).__init__(*args, **kwargs)
-
+        self.fields['department'].help_text = 'Select "Not-applicable" if Department is not relevant to you.'
         if self.instance:  # Editing an existing instance
             self.fields['degree'].queryset = Degree.objects.filter(active=True)
             self.fields['school'].queryset = School.objects.filter(active=True)
