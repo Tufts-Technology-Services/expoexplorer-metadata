@@ -13,7 +13,7 @@ class PosterModelProcessor:
         geonames_items = self.process_geonames(model.geoname_ids.all(), str(model.id))
         student_items = self.process_student(model)
 
-        if not student_items.get('release', False):
+        if not model.release_form:
             return None
         '''
         new_doc = {'id': model.id,
@@ -198,11 +198,6 @@ class PosterModelProcessor:
                 schools.add(c.name)
             for g in s.degree.all():
                 degrees.add(g.name)
-            release = release and s.release_form
 
-        if release:
-            return {'names': list(names), 'schools': list(schools), 'depts': list(depts),
-                    'degrees': list(degrees),
-                    'release': True}
-        else:
-            return {'release': False}
+        return {'names': list(names), 'schools': list(schools), 'depts': list(depts),
+                'degrees': list(degrees)}

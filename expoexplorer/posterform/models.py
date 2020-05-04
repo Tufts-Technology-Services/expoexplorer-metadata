@@ -14,9 +14,10 @@ storage = OverwriteStorage(settings.MEDIA_ROOT)
 
 class Course(models.Model):
     class Meta:
+        indexes = [models.Index(fields=['name'])]
         ordering = ['name']
 
-    name = models.CharField(max_length=200, unique=True)
+    name = models.CharField(max_length=500, unique=True)
     short_name = models.CharField(max_length=50, unique=True)
 
     active = models.BooleanField(default=True)
@@ -27,6 +28,9 @@ class Course(models.Model):
 
 
 class CourseCode(models.Model):
+    class Meta:
+        indexes = [models.Index(fields=['code'])]
+
     code = models.CharField(max_length=20, null=True, unique=True)
     course = models.ForeignKey(Course, null=True, on_delete=models.SET_NULL)
     active = models.BooleanField(default=True)
@@ -38,6 +42,7 @@ class CourseCode(models.Model):
 
 class Topic(models.Model):
     class Meta:
+        indexes = [models.Index(fields=['name'])]
         ordering = ['name']
 
     name = models.CharField(max_length=200, unique=True)
@@ -51,6 +56,7 @@ class Topic(models.Model):
 
 class SubTopic(models.Model):
     class Meta:
+        indexes = [models.Index(fields=['name'])]
         ordering = ['name']
 
     name = models.CharField(max_length=200, unique=True)
@@ -64,6 +70,7 @@ class SubTopic(models.Model):
 
 class Method(models.Model):
     class Meta:
+        indexes = [models.Index(fields=['name'])]
         ordering = ['name']
 
     name = models.CharField(max_length=200, unique=True)
@@ -77,9 +84,10 @@ class Method(models.Model):
 
 class School(models.Model):
     class Meta:
+        indexes = [models.Index(fields=['name'])]
         ordering = ['name']
 
-    name = models.CharField(max_length=200, unique=True)
+    name = models.CharField(max_length=500, unique=True)
 
     active = models.BooleanField(default=True)
     last_modified = models.DateTimeField(auto_now=True)
@@ -90,6 +98,7 @@ class School(models.Model):
 
 class Department(models.Model):
     class Meta:
+        indexes = [models.Index(fields=['name'])]
         ordering = ['name']
 
     name = models.CharField(max_length=200, unique=True)
@@ -120,7 +129,7 @@ class GeoNameId(models.Model):
                                           code='invalid_geoname_id'
                                       ),
                                   ])
-    display = models.CharField(max_length=200)
+    display = models.CharField(max_length=300)
     feature_class = models.CharField(max_length=2, null=True, blank=True)
     feature_code = models.CharField(max_length=5, null=True, blank=True)
 
@@ -169,7 +178,7 @@ class Poster(models.Model):
 
     acad_year = models.CharField(max_length=9, validators=[validate_acad_year],
                                  verbose_name='academic year')
-    title = models.CharField(max_length=200, verbose_name='title of GIS poster')
+    title = models.CharField(max_length=500, verbose_name='title of GIS poster')
 
     topics = models.ManyToManyField(Topic, verbose_name='topic keyword(s)')
     subtopics = models.ManyToManyField(SubTopic, verbose_name='sub-topic keyword(s)')
@@ -187,9 +196,9 @@ class Poster(models.Model):
 
     thumbnail_status = models.CharField(max_length=10, blank=True, default='unset')
     # This is link to download the full-sized pdf (Currently from Wordpress)
-    poster_url = models.URLField(max_length=200, null=True, blank=True)
+    poster_url = models.URLField(max_length=500, null=True, blank=True)
 
-    release_form = models.BooleanField(default=False, verbose_name='signed release form')
+    release_form = models.BooleanField(default=True, verbose_name='I agree')
 
     is_winner = models.BooleanField(verbose_name='poster winner', default=False)
 
@@ -207,6 +216,11 @@ class Poster(models.Model):
     last_modified_by = models.CharField(max_length=10, null=True, blank=True)
     last_modified = models.DateTimeField(auto_now=True)
 
+    
+    class Meta:
+        indexes = [models.Index(fields=['title'])]
+
+
     def __str__(self):
         return self.title + ': ' + self.semester + ' ' + str(self.acad_year)
 
@@ -214,6 +228,7 @@ class Poster(models.Model):
 class StudentInfo(models.Model):
     class Meta:
         verbose_name_plural = "student info"
+        indexes = [models.Index(fields=['last_name'])]
 
     first_name = models.CharField(max_length=200, verbose_name='first name')
     last_name = models.CharField(max_length=200, verbose_name='last name')
@@ -222,7 +237,7 @@ class StudentInfo(models.Model):
     school = models.ManyToManyField(School, verbose_name='school name')
     department = models.ManyToManyField(Department, verbose_name='department(s)')
 
-    elist = models.BooleanField(default='True', verbose_name='stay on the Tufts Job elist?')
+    elist = models.BooleanField(default='True', verbose_name='Would you like to stay on the Tufts GIS Job elist?')
 
     poster = models.ForeignKey(Poster, on_delete=models.CASCADE)
 

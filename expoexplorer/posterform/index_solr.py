@@ -27,12 +27,14 @@ class SolrIndexer:
             self.add_docs([self.model_to_doc(obj)])
         elif issubclass(type(obj), models.query.QuerySet):
             # argument is a QuerySet
-            p = Paginator(obj, per_page=self.page_size)
+            p = Paginator(obj.order_by('id'), per_page=self.page_size)
             for i in p.page_range:
                 page = p.page(i)
                 docs = []
                 for k in page.object_list:
-                    docs.append(self.model_to_doc(k))
+                    doc = self.model_to_doc(k)
+                    if doc is not None:
+                        docs.append(doc)
                 self.add_docs(docs)
         else:
             raise Exception('this function requires a django Model or QuerySet')
@@ -51,7 +53,8 @@ class SolrIndexer:
 
     def add_docs(self, docs):
         # the add method has commit=True by default
-        self.solr.add(docs)
+        if len(docs) > 0:
+            self.solr.add(docs)
 
     def remove_docs(self, doc_ids):
         self.solr.delete(id=doc_ids)
