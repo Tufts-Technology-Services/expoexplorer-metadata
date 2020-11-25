@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.forms.models import ModelForm, ModelMultipleChoiceField
 
 from .utils import upsert_geoname
-from .widgets import GeonamesAutocompleteSelectMultiple, PosterReleaseCheckboxInput
+from .widgets import GeonamesAutocompleteSelectMultiple, PosterReleaseCheckboxInput, IsWebProjectCheckboxInput
 from .models import Poster, GeoNameId, Course, Degree, School, Department, Topic, SubTopic, Method, StudentInfo
 from constance import config
 from datetime import date
@@ -69,7 +69,8 @@ class PosterForm(ModelForm):
         model = Poster
         exclude = []
         widgets = {'geoname_ids': GeonamesAutocompleteSelectMultiple, 'methods': forms.CheckboxSelectMultiple,
-                   'topics': forms.CheckboxSelectMultiple, 'release_form': PosterReleaseCheckboxInput}
+                   'topics': forms.CheckboxSelectMultiple, 'release_form': PosterReleaseCheckboxInput,
+                   'is_web_project': IsWebProjectCheckboxInput}
         field_classes = {'geoname_ids': AddGeonameField}
 
     def __init__(self, *args, **kwargs):
@@ -88,6 +89,13 @@ class PosterForm(ModelForm):
             self.fields['topics'].queryset = Topic.objects.filter(active=True)
             self.fields['subtopics'].queryset = SubTopic.objects.filter(active=True)
             self.fields['methods'].queryset = Method.objects.filter(active=True)
+
+    def clean(self):
+        cleaned_data = super(PosterForm, self).clean()
+        """if cleaned_data.get('start_time') >= cleaned_data.get('end_time'):
+            raise ValidationError("blah blah")
+        """
+        # todo: custom validation for poster field. make sure we have a pdf if it's a poster, image format if web project
 
 
 class StudentInfoForm(ModelForm):

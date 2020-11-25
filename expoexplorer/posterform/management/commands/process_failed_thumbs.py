@@ -6,6 +6,6 @@ from posterform.models import Poster
 class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         failed = Poster.objects.filter(thumbnail_status='failed')
-        print('...re-processing {} pdfs'.format(len(failed)))
+        print('...re-processing {} preview images'.format(len(failed)))
         for f in failed:
             process_thumbnails.delay(f)        
