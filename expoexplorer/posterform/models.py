@@ -6,6 +6,7 @@ import uuid
 from constance import config
 from .storage import OverwriteStorage
 from datetime import date
+import os
 
 # Create your models here.
 
@@ -169,7 +170,11 @@ def validate_acad_year(value):
 
 class Poster(models.Model):
     def upload_path_handler(instance, filename):
-        return "pdf/{id}.pdf".format(id=instance.id)
+        extension = os.path.splitext(filename)[1]
+        if extension.lower() == '.pdf':
+            return "pdf/{id}.pdf".format(id=instance.id)
+        else:
+            return "previews/{id}{ext}".format(id=instance.id, ext=extension.lower())
 
     id = models.UUIDField(default=uuid.uuid4, primary_key=True, unique=True, editable=False)
 
@@ -178,7 +183,7 @@ class Poster(models.Model):
 
     acad_year = models.CharField(max_length=9, validators=[validate_acad_year],
                                  verbose_name='academic year')
-    title = models.CharField(max_length=500, verbose_name='title of GIS poster')
+    title = models.CharField(max_length=500, verbose_name='title of GIS project')
 
     topics = models.ManyToManyField(Topic, verbose_name='topic keyword(s)')
     subtopics = models.ManyToManyField(SubTopic, verbose_name='sub-topic keyword(s)')
@@ -191,12 +196,14 @@ class Poster(models.Model):
     the upload_path_handler determines where the file is stored (prepended by MEDIA_ROOT)
     '''
 
-    pdf_poster = models.FileField(verbose_name='PDF of Poster', validators=[FileExtensionValidator(['pdf'])],
+    pdf_poster = models.FileField(verbose_name='project image',
+                                  validators=[FileExtensionValidator(['pdf', 'png', 'jpg', 'gif', 'tif', 'jpeg'])],
                                   upload_to=upload_path_handler, storage=storage)
 
     thumbnail_status = models.CharField(max_length=10, blank=True, default='unset')
-    # This is link to download the full-sized pdf (Currently from Wordpress)
-    poster_url = models.URLField(max_length=500, null=True, blank=True)
+
+    is_web_project = models.BooleanField(default=False)
+    web_project_url = models.URLField(max_length=500, null=True, blank=True)
 
     release_form = models.BooleanField(default=True, verbose_name='I agree')
 
@@ -216,10 +223,8 @@ class Poster(models.Model):
     last_modified_by = models.CharField(max_length=10, null=True, blank=True)
     last_modified = models.DateTimeField(auto_now=True)
 
-    
     class Meta:
         indexes = [models.Index(fields=['title'])]
-
 
     def __str__(self):
         return self.title + ': ' + self.semester + ' ' + str(self.acad_year)

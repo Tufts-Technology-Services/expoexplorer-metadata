@@ -2,16 +2,17 @@ import uuid
 from datetime import datetime
 from constance import config
 from .models import StudentInfo, CourseCode
-
+import os
 
 class PosterModelProcessor:
 
     def __init__(self):
         self.geoname_map = {}
 
-    def to_solr(self, model):
-        geonames_items = self.process_geonames(model.geoname_ids.all(), str(model.id))
-        student_items = self.process_student(model)
+    @staticmethod
+    def to_solr(model):
+        geonames_items = PosterModelProcessor.process_geonames(model.geoname_ids.all(), str(model.id))
+        student_items = PosterModelProcessor.process_student(model)
 
         if not model.release_form:
             return None
@@ -43,28 +44,33 @@ class PosterModelProcessor:
                    'semester_s': model.semester,
                    'expo_winner_b': model.is_winner,
                    'students_ss': student_items.get('names', []),
-                   'topics_ss': self.process_kw(model.topics.all()),
-                   'subtopics_ss': self.process_kw(model.subtopics.all()),
-                   'methods_ss': self.process_kw(model.methods.all()),
-                   'year_i': self.process_year(model.acad_year, model.semester),
-                   'acad_year_sort_dt': self.process_year_sort(model.acad_year),
-                   'semester_sort_dt': self.process_semester_sort(model.acad_year, model.semester),
+                   'topics_ss': PosterModelProcessor.process_kw(model.topics.all()),
+                   'subtopics_ss': PosterModelProcessor.process_kw(model.subtopics.all()),
+                   'methods_ss': PosterModelProcessor.process_kw(model.methods.all()),
+                   'year_i': PosterModelProcessor.process_year(model.acad_year, model.semester),
+                   'acad_year_sort_dt': PosterModelProcessor.process_year_sort(model.acad_year),
+                   'semester_sort_dt': PosterModelProcessor.process_semester_sort(model.acad_year, model.semester),
                    'acad_year_s': model.acad_year,
-                   'course_s': self.process_course(model.course),
+                   'course_s': PosterModelProcessor.process_course(model.course),
                    'departments_ss': student_items.get('depts', []),
                    'schools_ss': student_items.get('schools', []),
                    'degrees_ss': student_items.get('degrees', []),
-                   'poster_link_s': self.process_weblink(str(model.id)),
-                   'thumbnail_link_s': self.process_thumbnail_links(300, str(model.id)),
-                   'preview_link_s': self.process_thumbnail_links(1500, str(model.id)),
+                   'is_web_project_b': model.is_web_project,
+                   'thumbnail_link_s': PosterModelProcessor.process_thumbnail_links(300, str(model.id)),
+                   'preview_link_s': PosterModelProcessor.process_thumbnail_links(1500, str(model.id)),
                    'countries_ss': geonames_items.get('countries', []),
                    'toponyms_ss': geonames_items.get('toponyms', []),
-                   'boost_i': self.process_ranking(model.ranking),
+                   'boost_i': PosterModelProcessor.process_ranking(model.ranking),
                    '_childDocuments_': geonames_items.get('geonames', {})
                    }
+        if new_doc['is_web_project_b']:
+            new_doc['web_project_link_s'] = model.web_project_url
+        else:
+            new_doc['poster_link_s'] = PosterModelProcessor.process_posterlink(str(model.id))
         return new_doc
 
-    def process_year_sort(self, acad_year):
+    @staticmethod
+    def process_year_sort(acad_year):
         """
         return an iso date string for the start of an academic year. this value will be used for sorting and boosting
         based on academic year
@@ -75,7 +81,8 @@ class PosterModelProcessor:
         dt = datetime.strptime(start, '%m/%d/%Y %H %z')
         return dt
 
-    def process_semester_sort(self, acad_year, semester):
+    @staticmethod
+    def process_semester_sort(acad_year, semester):
         """
         return an iso date string for the start of a semester. this value will be used for sorting and boosting
         based on semester
@@ -83,7 +90,7 @@ class PosterModelProcessor:
         :param: semester:
         :return:
         """
-        year = self.get_year(acad_year, semester)
+        year = PosterModelProcessor.get_year(acad_year, semester)
         month = '09'
         if semester.lower() == 'spring':
             month = '01'
@@ -93,7 +100,8 @@ class PosterModelProcessor:
         dt = datetime.strptime(start, '%m/%d/%Y %H %z')
         return dt
 
-    def process_ranking(self, ranking):
+    @staticmethod
+    def process_ranking(ranking):
         """
         ranking is 1 to 5. convert to -2 to 2. 0 is neutral
         :param ranking:
@@ -101,7 +109,8 @@ class PosterModelProcessor:
         """
         return ranking - 3
 
-    def process_geonames(self, geoname_ids, parent_id):
+    @staticmethod
+    def process_geonames(geoname_ids, parent_id):
 
         locations = {'geonames': [], 'countries': [], 'toponyms': []}
 
@@ -138,33 +147,32 @@ class PosterModelProcessor:
 
         return locations
 
-    def get_year(self, acad_year, semester):
+    @staticmethod
+    def get_year(acad_year, semester):
         years = acad_year.split('-')
         if semester.lower() in ['spring', 'summer']:
             return int(years[1])
         elif semester.lower() == 'fall':
             return int(years[0])
 
-    def process_year(self, acad_year, semester):
+    @staticmethod
+    def process_year(acad_year, semester):
         if len(acad_year) == 0 or len(semester) == 0:
             return ''
-        return self.get_year(acad_year, semester)
+        return PosterModelProcessor.get_year(acad_year, semester)
 
-    def process_weblink(self, id):
+    @staticmethod
+    def process_posterlink(id):
         url = config.BASE_MEDIA_URL + 'pdf/{}.pdf'
         return url.format(id)
 
-    def process_thumbnail_links(self, size, id):
+    @staticmethod
+    def process_thumbnail_links(size, id):
         url = config.BASE_MEDIA_URL + 'thumbs/{0}/{1}.png'
         return url.format(size, id)
 
-    def process_winner(self, is_winner):
-        if is_winner:
-            return 'Yes'
-        else:
-            return 'No'
-
-    def process_course(self, course):
+    @staticmethod
+    def process_course(course):
         if course is None:
             return ''
         codes = CourseCode.objects.filter(course=course, active=True)
@@ -177,13 +185,15 @@ class PosterModelProcessor:
             codes_display = codes_display + ': '
         return "{0}{1}".format(codes_display, course.name)
 
-    def process_kw(self, query_set):
+    @staticmethod
+    def process_kw(query_set):
         out = []
         for q in query_set:
             out.append(q.name)
         return out
 
-    def process_student(self, model):
+    @staticmethod
+    def process_student(model):
         names = set()
         depts = set()
         schools = set()
