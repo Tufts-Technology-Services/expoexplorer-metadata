@@ -114,4 +114,12 @@ venv.bak/
 /expoexplorer/relation_matches.txt
 /expoexplorer/sample_solr.json
 /expoexplorer/unexpected_gn_values.py
+/expoexplorer/static
 /solr_poster_issues.txt
+
+.DS_Store
+
+local/
+auth.json
+posterform.json
+migrations/
