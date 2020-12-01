@@ -196,7 +196,7 @@ class Poster(models.Model):
     the upload_path_handler determines where the file is stored (prepended by MEDIA_ROOT)
     '''
 
-    pdf_poster = models.FileField(verbose_name='project image',
+    pdf_poster = models.FileField(verbose_name='poster PDF or project screenshot',
                                   validators=[FileExtensionValidator(['pdf', 'png', 'jpg', 'gif', 'tif', 'jpeg'])],
                                   upload_to=upload_path_handler, storage=storage)
 

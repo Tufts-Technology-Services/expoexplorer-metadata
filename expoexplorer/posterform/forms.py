@@ -7,6 +7,7 @@ from .widgets import GeonamesAutocompleteSelectMultiple, PosterReleaseCheckboxIn
 from .models import Poster, GeoNameId, Course, Degree, School, Department, Topic, SubTopic, Method, StudentInfo
 from constance import config
 from datetime import date
+import os
 
 
 class AddGeonameField(ModelMultipleChoiceField):
@@ -17,6 +18,7 @@ class AddGeonameField(ModelMultipleChoiceField):
         :param value:
         :return:
         """
+
         def add_gn(gn_id):
             if len(gn_id) == 0:
                 return None, False
@@ -64,7 +66,6 @@ def get_rankings():
 
 
 class PosterForm(ModelForm):
-
     class Meta:
         model = Poster
         exclude = []
@@ -76,7 +77,7 @@ class PosterForm(ModelForm):
     def __init__(self, *args, **kwargs):
         super(PosterForm, self).__init__(*args, **kwargs)
         self.fields['acad_year'] = forms.ChoiceField(choices=get_acad_years(), label="Academic Year")
-        
+
         # this field doesn't appear to non-admins
         if 'ranking' in self.fields:
             self.fields['ranking'] = forms.ChoiceField(choices=get_rankings())
@@ -92,10 +93,18 @@ class PosterForm(ModelForm):
 
     def clean(self):
         cleaned_data = super(PosterForm, self).clean()
-        """if cleaned_data.get('start_time') >= cleaned_data.get('end_time'):
-            raise ValidationError("blah blah")
-        """
-        # todo: custom validation for poster field. make sure we have a pdf if it's a poster, image format if web project
+        # custom validation for poster field. make sure we have a pdf if it's a poster, image format if web project
+        try:
+            is_web_project = cleaned_data.get('is_web_project')
+            image_name = cleaned_data.get('pdf_poster').name
+            image_ext = os.path.splitext(image_name.lower())[1] if len(os.path.splitext(image_name)) == 2 else ''
+            if not is_web_project and image_ext != '.pdf':
+                raise ValidationError('Poster must be a PDF file with the extension .pdf')
+            if is_web_project and image_ext not in ['.png', '.jpg', '.jpeg', '.tif', '.gif']:
+                raise ValidationError('Project preview must be an image file with extension .png, .jpg, or .gif')
+        except Exception as e:
+            raise ValidationError('There is an issue with the selected image. Make sure that it has a valid file '
+                                  'extension.')
 
 
 class StudentInfoForm(ModelForm):
@@ -112,12 +121,3 @@ class StudentInfoForm(ModelForm):
             self.fields['degree'].queryset = Degree.objects.filter(active=True)
             self.fields['school'].queryset = School.objects.filter(active=True)
             self.fields['department'].queryset = Department.objects.filter(active=True)
-
-
-
-
-
-
-
-
-
