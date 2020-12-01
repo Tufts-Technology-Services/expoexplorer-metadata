@@ -245,16 +245,16 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
 
     def show_thumbnail(self, obj):
         """
-        if a pdf has been uploaded, show a thumbnail preview
+        if a preview image has been uploaded, try to show a thumbnail preview
         :param obj:
         :return:
         """
         if obj.pk and obj.pdf_poster:
             if obj.thumbnail_status == 'complete':
                 url = settings.MEDIA_URL + 'thumbs/1500/' + str(obj.id) + '.png' + self.cache_buster()
-                pdf_url = settings.MEDIA_URL + 'pdf/' + str(obj.id) + '.pdf'
+                image_url = settings.MEDIA_URL + obj.pdf_poster.name
                 img = '<img src="' + url + '" style="max-width: 500px;max-height: 500px;"/>'
-                return mark_safe('<a href="' + pdf_url + '">' + img + '</a>')
+                return mark_safe('<a href="' + image_url + '">' + img + '</a>')
 
             elif obj.thumbnail_status == 'processing':
                 url = settings.STATIC_URL + 'img/processing.gif'
@@ -265,12 +265,9 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
                 return mark_safe('<span>thumbnail not processed</span>')
 
         else:
-            if obj.is_web_project:
-                return mark_safe('<span>no project screen capture uploaded</span>')
-            else:
-                return mark_safe('<span>no pdf uploaded</span>')
+            return mark_safe('')
 
-    show_thumbnail.short_description = 'thumbnail'
+    show_thumbnail.short_description = ''
 
     def list_thumbnail(self, obj):
         """
