@@ -128,3 +128,4 @@ local/
 auth.json
 posterform.json
 migrations/
+*.env
