@@ -18,15 +18,21 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/2.0/howto/deployment/checklist/
 
+required_env = ['SECRET_KEY', 'ALLOWED_HOSTS', 'DB_NAME', 'DB_USER', 'DB_PASSWD', 'SHIB_LOGIN_URL',
+                'LOG_PATH', 'POSTER_ROOT']
+
+for i in required_env:
+    if i not in os.environ:
+        raise Exception(f'environment variables { required_env } are all required.')
+
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = '6ir+zu!vn)ixowu@79^m-@6tvb7)tp3h$@mjkia6%hg_&wfb$y'
+SECRET_KEY = os.environ['SECRET_KEY']
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = ('true' == os.environ.get('DEBUG', 'false').lower())
 
 # SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-
-ALLOWED_HOSTS = ['expoexplorer.it.tufts.edu', 'datalab-prod-01.uit.tufts.edu']
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS').split(';')
 
 #SUB_SITE = 'posterform'
 # Application definition
@@ -100,9 +106,9 @@ DATABASES = {
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'posters',
-        'USER': 'posteradmin',
-        'PASSWORD': 'KyXJF4AV'
+        'NAME': os.environ.get('DB_NAME'),
+        'USER': os.environ.get('DB_USER'),
+        'PASSWORD': os.environ.get('DB_PASSWD')
     }
 }
 
@@ -131,7 +137,7 @@ AUTHENTICATION_BACKENDS = [
 
 
 # Shibboleth
-LOGIN_URL = 'https://expoexplorer.it.tufts.edu/Shibboleth.sso/Login'
+LOGIN_URL = os.environ['SHIB_LOGIN_URL']  # 'https://expoexplorer.it.tufts.edu/Shibboleth.sso/Login'
 
 IS_STAFF_DEFAULT = True
 SHIB_DEFAULT_GROUP = 'poster_user'
@@ -160,7 +166,7 @@ LOGGING = {
         'file': {
             'level': 'INFO',
             'class': 'logging.FileHandler',
-            'filename': '/usr/local/djangoapps/posterform/logs/posterform.log',
+            'filename': os.environ['LOG_PATH'],  # '/usr/local/djangoapps/posterform/logs/posterform.log',
         },
     },
     'loggers': {
@@ -180,7 +186,7 @@ STATIC_URL = '/posterform/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'static/')
 
 MEDIA_URL = '/posterform/media/'
-MEDIA_ROOT = '/gis-storage/expoexplorer-storage/posters/'
+MEDIA_ROOT = os.environ['POSTER_ROOT'],    # '/gis-storage/expoexplorer-storage/posters/'
 
 FILE_UPLOAD_PERMISSIONS = 0o664
 
@@ -190,6 +196,7 @@ CONSTANCE_IGNORE_ADMIN_VERSION_CHECK = True
 
 CONSTANCE_BACKEND = 'constance.backends.database.DatabaseBackend'
 
+# todo: refactor to remove constance, move to environment variables where appropriate
 CONSTANCE_CONFIG = {
     'BASE_THUMB_PATH': ('thumbs/', 'local path to thumbnails', str),
     'GEONAMES_API_KEY': ('data_lab', 'Geonames api key (username)', str),
