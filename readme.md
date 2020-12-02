@@ -4,11 +4,14 @@ ExpoExplorer
 
 combine poster metadata entry form with search and display.
 
+//TODO: convert all pngs to webp. migrate from ImageMagick to GraphicsMagick. the app will be much faster.
+
+//TODO: backend app: make sure gzip is enabled in apache, separate static resources from java backend (wait for React rewrite?)
+
+//TODO: update dependencies, at least to latest Django 2.x version. update postgresql?
+
 //TODO: ajax request for thumbnail of pdf.
-//TODO: generate thumbnails on save signal ... can I check if the file changed?
-//TODO: image management
-//TODO: index to solr on save signal. check last_modified for all objects?
-//TODO: serve banana code from this app
+
 //TODO: images to S: drive?
 
 
