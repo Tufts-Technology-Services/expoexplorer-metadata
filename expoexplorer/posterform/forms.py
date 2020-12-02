@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.forms.models import ModelForm, ModelMultipleChoiceField
 
 from .utils import upsert_geoname
-from .widgets import GeonamesAutocompleteSelectMultiple, PosterReleaseCheckboxInput, IsWebProjectCheckboxInput
+from .widgets import GeonamesAutocompleteSelectMultiple, PosterReleaseCheckboxInput, IsWebProjectCheckboxInput, FileInputWithText
 from .models import Poster, GeoNameId, Course, Degree, School, Department, Topic, SubTopic, Method, StudentInfo
 from constance import config
 from datetime import date
@@ -71,7 +71,7 @@ class PosterForm(ModelForm):
         exclude = []
         widgets = {'geoname_ids': GeonamesAutocompleteSelectMultiple, 'methods': forms.CheckboxSelectMultiple,
                    'topics': forms.CheckboxSelectMultiple, 'release_form': PosterReleaseCheckboxInput,
-                   'is_web_project': IsWebProjectCheckboxInput}
+                   'is_web_project': IsWebProjectCheckboxInput, 'pdf_poster': FileInputWithText}
         field_classes = {'geoname_ids': AddGeonameField}
 
     def __init__(self, *args, **kwargs):
@@ -83,6 +83,8 @@ class PosterForm(ModelForm):
             self.fields['ranking'] = forms.ChoiceField(choices=get_rankings())
             self.fields['ranking'].initial = 3
 
+        self.fields['is_web_project'].label = 'Is your project web-based?'
+        self.fields['is_web_project'].help_text = '(e.g. a StoryMap or dashboard)'
         self.fields['geoname_ids'].help_text = 'Where is your project located in the world? Be as specific as possible.'
         self.fields['geoname_ids'].label = 'Area of Study'
         if self.instance:  # Editing an existing instance

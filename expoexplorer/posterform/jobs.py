@@ -31,5 +31,6 @@ def process_thumbnails(model):
         model.save()
 
     except Exception as e:
+        print(e)
         model.thumbnail_status = 'failed'
         model.save()

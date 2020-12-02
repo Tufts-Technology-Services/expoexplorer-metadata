@@ -162,11 +162,23 @@ GRAPPELLI_ADMIN_TITLE = 'Expo Explorer'
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
+    "formatters": {
+        "rq_console": {
+            "format": "%(asctime)s %(message)s",
+            "datefmt": "%H:%M:%S",
+        },
+    },
     'handlers': {
         'file': {
             'level': 'INFO',
             'class': 'logging.FileHandler',
             'filename': os.environ['LOG_PATH'],  # '/usr/local/djangoapps/posterform/logs/posterform.log',
+        },
+        "rq_console": {
+            "level": "DEBUG",
+            "class": "rq.utils.ColorizingStreamHandler",
+            "formatter": "rq_console",
+            "exclude": ["%(asctime)s"],
         },
     },
     'loggers': {
@@ -174,6 +186,10 @@ LOGGING = {
             'handlers': ['file'],
             'level': 'INFO',
             'propagate': True,
+        },
+        "rq.worker": {
+            "handlers": ["rq_console"],
+            "level": "DEBUG"
         },
     },
 }
@@ -186,7 +202,7 @@ STATIC_URL = '/posterform/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'static/')
 
 MEDIA_URL = '/posterform/media/'
-MEDIA_ROOT = os.environ['POSTER_ROOT'],    # '/gis-storage/expoexplorer-storage/posters/'
+MEDIA_ROOT = os.environ['POSTER_ROOT']    # '/gis-storage/expoexplorer-storage/posters/'
 
 FILE_UPLOAD_PERMISSIONS = 0o664
 
