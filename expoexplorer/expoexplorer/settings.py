@@ -15,19 +15,26 @@ import os
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/2.0/howto/deployment/checklist/
 
+required_env = ['SECRET_KEY', 'ALLOWED_HOSTS', 'DB_NAME', 'DB_USER', 'DB_PASSWD', 'SHIB_LOGIN_URL',
+                'LOG_PATH', 'POSTER_ROOT']
+
+for i in required_env:
+    if i not in os.environ:
+        raise Exception(f'environment variables { required_env } are all required.')
+
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = '6ir+zu!vn)ixowu@79^m-@6tvb7)tp3h$@mjkia6%hg_&wfb$y'
+SECRET_KEY = os.environ['SECRET_KEY']
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = ('true' == os.environ.get('DEBUG', 'false').lower())
 
-ALLOWED_HOSTS = []
+# SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS').split(';')
 
-
+#SUB_SITE = 'posterform'
 # Application definition
 
 INSTALLED_APPS = [
@@ -60,7 +67,7 @@ MIDDLEWARE = [
 ROOT_URLCONF = 'expoexplorer.urls'
 
 SUPERUSER_REQUIRED_URLS = (
-    r'/admin/django-rq/(.*)$',
+    '/posterform/admin/django-rq/(.*)$',
 )
 
 TEMPLATES = [
@@ -85,13 +92,25 @@ WSGI_APPLICATION = 'expoexplorer.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/2.0/ref/settings/#databases
 
+'''
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': os.path.join(BASE_DIR, 'db.sqlite3'),
+    },
+    'OPTIONS': {
+        'timeout': 20
     }
 }
-
+'''
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.environ.get('DB_NAME'),
+        'USER': os.environ.get('DB_USER'),
+        'PASSWORD': os.environ.get('DB_PASSWD')
+    }
+}
 
 # Password validation
 # https://docs.djangoproject.com/en/2.0/ref/settings/#auth-password-validators
@@ -118,11 +137,10 @@ AUTHENTICATION_BACKENDS = [
 
 
 # Shibboleth
-LOGIN_URL = 'https://your_domain.edu/Shibboleth.sso/Login'
+LOGIN_URL = os.environ['SHIB_LOGIN_URL']  # 'https://expoexplorer.it.tufts.edu/Shibboleth.sso/Login'
 
 IS_STAFF_DEFAULT = True
 SHIB_DEFAULT_GROUP = 'poster_user'
-
 
 # Internationalization
 # https://docs.djangoproject.com/en/2.0/topics/i18n/
@@ -142,20 +160,36 @@ GRAPPELLI_ADMIN_TITLE = 'Expo Explorer'
 
 # logging
 LOGGING = {
-    'version': 1,
-    'disable_existing_loggers': False,
-    'handlers': {
-        'file': {
-            'level': 'INFO',
-            'class': 'logging.FileHandler',
-            'filename': 'debug.log',
+    "version": 1,
+    "disable_existing_loggers": False,
+    "root": {"level": "INFO", "handlers": ["file"]},
+    "handlers": {
+        "file": {
+            "level": "DEBUG",
+            "class": "logging.FileHandler",
+            "filename": os.environ['LOG_PATH'],  # "/usr/local/djangoapps/posterform/logs/posterform.log",
+            "formatter": "app",
+        },
+        'console': {
+            'level': 'DEBUG',
+            'class': 'logging.StreamHandler',
+            'formatter': 'app'
         },
     },
-    'loggers': {
-        'django': {
-            'handlers': ['file'],
-            'level': 'INFO',
-            'propagate': True,
+    "loggers": {
+        "django": {
+            "handlers": ["file"],
+            "level": "INFO",
+            "propagate": True
+        },
+    },
+    "formatters": {
+        "app": {
+            "format": (
+                u"%(asctime)s [%(levelname)-8s] "
+                "(%(module)s.%(funcName)s) %(message)s"
+            ),
+            "datefmt": "%Y-%m-%d %H:%M:%S",
         },
     },
 }
@@ -164,11 +198,13 @@ LOGGING = {
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/2.0/howto/static-files/
 
-STATIC_URL = '/static/'
-STATIC_ROOT = BASE_DIR + '/static/'
+STATIC_URL = '/posterform/static/'
+STATIC_ROOT = os.path.join(BASE_DIR, 'static/')
 
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR + '/local/posters/'
+MEDIA_URL = '/posterform/media/'
+MEDIA_ROOT = os.environ['POSTER_ROOT']    # '/gis-storage/expoexplorer-storage/posters/'
+
+FILE_UPLOAD_PERMISSIONS = 0o664
 
 THUMBNAILS_SUPPORTED_SIZES = (300, 1500,)
 # constance
@@ -176,21 +212,22 @@ CONSTANCE_IGNORE_ADMIN_VERSION_CHECK = True
 
 CONSTANCE_BACKEND = 'constance.backends.database.DatabaseBackend'
 
+# todo: refactor to remove constance, move to environment variables where appropriate
 CONSTANCE_CONFIG = {
     'BASE_THUMB_PATH': ('thumbs/', 'local path to thumbnails', str),
     'GEONAMES_API_KEY': ('data_lab', 'Geonames api key (username)', str),
     'GEONAMES_NAME_SEARCH_URL': ('http://api.geonames.org/search', 'URL to Geonames name search api', str),
     'GEONAMES_ID_SEARCH_URL': ('http://api.geonames.org/getJSON', 'URL to Geonames id search api', str),
-    'FILESHARE': ('gisprojects$', 'File share to transfer posters to.', str),
-    'FILESHARE_POSTER_PATH': ('/Posters/GIS Posters/', 'Base path on File share to transfer posters to.', str),
-    'FILESHARE_SERVER': ('rstore2.tufts.ad.tufts.edu', 'Server that file share resides on', str),
-    'FILESHARE_USERNAME': ('', 'username to connect to fileshare', str),
-    'FILESHARE_PASSWD': ('', 'password to connect to fileshare', str),
+#    'FILESHARE': ('gisprojects$', 'File share to transfer posters to.', str),
+#    'FILESHARE_POSTER_PATH': ('/Posters/GIS Posters/', 'Base path on File share to transfer posters to.', str),
+#    'FILESHARE_SERVER': ('rstore2.tufts.ad.tufts.edu', 'Server that file share resides on', str),
+#    'FILESHARE_USERNAME': ('', 'username to connect to fileshare', str),
+#    'FILESHARE_PASSWD': ('', 'password to connect to fileshare', str),
     'EARLIEST_VALID_YEAR': (2007, 'earliest valid year for a poster in the system', int),
     'SOLR_URL': ('http://localhost:8983/solr/posters', 'solr index url', str),
     'SOLR_USER': ('', 'solr user name', str),
     'SOLR_PASSWD': ('', 'solr password', str),
-    'BASE_MEDIA_URL': ('http://localhost:8002/media/', 'base url for media. used for solr index. trailing slash required.')
+    'BASE_MEDIA_URL': ('https://expoexplorer.it.tufts.edu/posterform/media/', 'base url for media. used for solr index. trailing slash required.')
 }
 
 
@@ -206,5 +243,10 @@ RQ_QUEUES = {
         'HOST': 'localhost',
         'PORT': 6379,
         'DB': 0,
+    },
+    'reindex': {
+        'HOST': 'localhost',
+        'PORT': 6379,
+        'DB': 0
     }
 }

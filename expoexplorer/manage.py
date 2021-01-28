@@ -1,8 +1,13 @@
 #!/usr/bin/env python
 import os
 import sys
+from dotenv import load_dotenv
+
 
 if __name__ == "__main__":
+    base_path = os.path.dirname(os.path.abspath(__file__))
+    # print(base_path)
+    load_dotenv(dotenv_path=os.path.join(base_path, 'posterform.env'))
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "expoexplorer.settings")
     try:
         from django.core.management import execute_from_command_line

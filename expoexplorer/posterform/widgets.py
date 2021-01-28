@@ -68,3 +68,15 @@ class GeonamesAutocompleteMixin:
 
 class GeonamesAutocompleteSelectMultiple(GeonamesAutocompleteMixin, forms.SelectMultiple):
     pass
+
+
+class PosterReleaseCheckboxInput(forms.CheckboxInput):
+    template_name = 'posterform/poster_release_checkbox.html'
+
+
+class IsWebProjectCheckboxInput(forms.CheckboxInput):
+    template_name = 'posterform/is_web_project_checkbox.html'
+
+
+class FileInputWithText(forms.FileInput):
+    template_name = 'posterform/project_preview_upload.html'

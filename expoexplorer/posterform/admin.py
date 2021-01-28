@@ -10,6 +10,7 @@ from django.conf import settings
 import time
 from .jobs import process_thumbnails
 
+
 # Register your models here.
 
 
@@ -110,6 +111,7 @@ class CourseNameAdmin(admin.ModelAdmin):
         return ", ".join([
             code.code for code in codes
         ])
+
     code_display.short_description = "Course Codes"
 
     inlines = [CourseCodeInline]
@@ -195,6 +197,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         :param obj:
         :return:
         """
+
         def get_by(obj):
             cb = None
             if obj.created_by:
@@ -206,6 +209,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
                 return 'on {}'.format(str(obj.created_date))
             else:
                 return ''
+
         return mark_safe('<span>' + get_by(obj) + ' ' + get_date(obj) + '</span>')
 
     def modified(self, obj):
@@ -214,6 +218,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         :param obj:
         :return:
         """
+
         def get_by(obj):
             lm = None
             if obj.last_modified_by:
@@ -225,6 +230,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
                 return 'on {}'.format(str(obj.last_modified))
             else:
                 return ''
+
         return mark_safe('<span>' + get_by(obj) + ' ' + get_date(obj) + '</span>')
 
     def cache_buster(self):
@@ -239,16 +245,16 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
 
     def show_thumbnail(self, obj):
         """
-        if a pdf has been uploaded, show a thumbnail preview
+        if a preview image has been uploaded, try to show a thumbnail preview
         :param obj:
         :return:
         """
         if obj.pk and obj.pdf_poster:
             if obj.thumbnail_status == 'complete':
                 url = settings.MEDIA_URL + 'thumbs/1500/' + str(obj.id) + '.png' + self.cache_buster()
-                pdf_url = settings.MEDIA_URL + 'pdf/' + str(obj.id) + '.pdf'
+                image_url = settings.MEDIA_URL + obj.pdf_poster.name
                 img = '<img src="' + url + '" style="max-width: 500px;max-height: 500px;"/>'
-                return mark_safe('<a href="' + pdf_url + '">' + img + '</a>')
+                return mark_safe('<a href="' + image_url + '">' + img + '</a>')
 
             elif obj.thumbnail_status == 'processing':
                 url = settings.STATIC_URL + 'img/processing.gif'
@@ -259,13 +265,13 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
                 return mark_safe('<span>thumbnail not processed</span>')
 
         else:
-            return mark_safe('<span>no pdf uploaded</span>')
+            return mark_safe('')
 
-    show_thumbnail.short_description = 'thumbnail'
+    show_thumbnail.short_description = ''
 
     def list_thumbnail(self, obj):
         """
-        if a pdf has been uploaded, show a thumbnail preview in the list view
+        if a pdf or preview image has been uploaded, show a thumbnail preview in the list view
 
         :param obj:
         :return:
@@ -282,7 +288,10 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
             elif obj.thumbnail_status == 'unset':
                 return mark_safe('<span>thumbnail not processed</span>')
         else:
-            return mark_safe('<span>no pdf uploaded</span>')
+            if obj.is_web_project:
+                return mark_safe('<span>no project screen capture uploaded</span>')
+            else:
+                return mark_safe('<span>no pdf uploaded</span>')
 
     list_thumbnail.short_description = 'thumbnail'
 
@@ -423,9 +432,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
 
     readonly_fields = ['created', 'modified', 'show_thumbnail']
 
-    search_fields = ['title', 'course__name', 'course__coursecode__code', 'topics__name', 'subtopics__name',
-                     'methods__name', 'studentinfo__last_name', 'studentinfo__department__name',
-                     'studentinfo__school__name']
+    search_fields = ['title', 'course__name', 'studentinfo__last_name', 'studentinfo__department__name']
 
     list_filter = ('course', 'topics', 'subtopics', 'methods', 'is_winner', 'reviewed',
                    'semester', 'acad_year', 'studentinfo__school', 'studentinfo__department',
@@ -465,8 +472,8 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
             'admin': (
                 ('Students', {'classes': ('placeholder studentinfo_set-group',), 'fields': ()}),
                 ('Course', {'fields': ('course', 'semester', 'acad_year')}),
-                ('Poster', {'fields': ('pdf_poster', 'show_thumbnail', 'title', 'topics', 'subtopics', 'methods',
-                                       'geoname_ids')}),
+                ('Project', {'fields': ('is_web_project', 'web_project_url', 'pdf_poster', 'show_thumbnail', 'title',
+                                        'topics', 'subtopics', 'methods', 'geoname_ids')}),
                 ('Info', {'fields': ('release_form', 'printed', 'ranking', 'is_winner', 'reviewed',
                                      'created', 'modified')})
             ),
@@ -474,15 +481,16 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
                 ('Info', {'fields': ('show_thumbnail', 'release_form', 'printed', 'created', 'modified')}),
                 ('Students', {'classes': ('placeholder studentinfo_set-group',), 'fields': ()}),
                 ('Course', {'fields': ('course', 'semester', 'acad_year')}),
-                ('Poster', {'fields': ('pdf_poster', 'show_thumbnail', 'title', 'topics', 'subtopics',
-                                       'methods', 'geoname_ids')})
+                ('Project', {'fields': ('is_web_project', 'web_project_url', 'pdf_poster', 'show_thumbnail', 'title',
+                                        'topics', 'subtopics', 'methods', 'geoname_ids')})
 
             ),
             'viewer': (
                 ('Students', {'classes': ('placeholder studentinfo_set-group',), 'fields': ()}),
                 ('Course', {'fields': ('course', 'semester', 'acad_year')}),
-                ('Poster', {'fields': ('pdf_poster', 'show_thumbnail', 'title', 'topics', 'subtopics',
-                                       'methods', 'geoname_ids')})
+                ('Project', {'fields': ('is_web_project', 'web_project_url', 'pdf_poster', 'show_thumbnail', 'title',
+                                        'topics', 'subtopics', 'methods', 'geoname_ids')}),
+                ('Release Form', {'fields': ('release_form',)})
             )
         }
         return fieldsets[self.get_role(request)]
@@ -504,13 +512,9 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
             obj.created_by = request.user.username
         obj.last_modified_by = request.user.username
         super().save_model(request, obj, form, change)
-        # we only want to generate thumbnails if a new pdf has been uploaded
+        # we only want to generate thumbnails if a new pdf or screen caputure has been uploaded
         if 'pdf_poster' in request.FILES:
             # print('generating thumbnails')
             # generate thumbnails asynchronously
             process_thumbnails.delay(Poster.objects.get(pk=obj.pk))
-
-
-
-
 
