@@ -1,9 +1,14 @@
-
 .idea
-
+\#*\#
 /local
+*~
 
-/posterform/migrations
+expoexplorer/posterform/migrations
+
+expoexplorer/db.sqlite3.old
+expoexplorer/dump.json
+expoexplorer/expoexplorer/#settings.py#
+
 # Created by .ignore support plugin (hsz.mobi)
 ### Python template
 # Byte-compiled / optimized / DLL files
@@ -114,4 +119,12 @@ venv.bak/
 /expoexplorer/relation_matches.txt
 /expoexplorer/sample_solr.json
 /expoexplorer/unexpected_gn_values.py
+/expoexplorer/static
 /solr_poster_issues.txt
+
+.DS_Store
+
+local/
+auth.json
+posterform.json
+*.env

@@ -1,0 +1,18 @@
+{% include "django/forms/widgets/input.html" %}
+<div>
+</div>
+<script>
+$(function(){
+/*  todo: depending on state, should enable/disable id_web_project_url, adjust the text on file upload */
+    var web_cb = $('input[id="id_is_web_project"]');
+    var changeHandler = function(){
+       if (web_cb.prop('checked')) {
+           $('input[id="id_web_project_url"]').prop('disabled', false);
+       } else {
+           $('input[id="id_web_project_url"]').prop('disabled', true);
+       }
+    };
+    web_cb.on('change', changeHandler);
+    changeHandler();
+});
+</script>
