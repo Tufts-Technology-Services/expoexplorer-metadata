@@ -517,3 +517,4 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
             # print('generating thumbnails')
             # generate thumbnails asynchronously
             process_thumbnails.delay(Poster.objects.get(pk=obj.pk))
+

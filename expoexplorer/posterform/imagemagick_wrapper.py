@@ -1,5 +1,4 @@
 import subprocess
-import logging
 
 
 class ImageMagickConvertWrapper:
@@ -9,7 +8,6 @@ class ImageMagickConvertWrapper:
     """
 
     def __init__(self, image_file):
-        self.logger = logging.getLogger('ImageMagickConvertWrapper')
         self.image_file = image_file
 
     def convert(self, tgt_filename, long_edge_tgt):
@@ -26,11 +24,9 @@ class ImageMagickConvertWrapper:
             cmd = ['convert', file_ref, '-strip', '-resize', size_str, '-background',
                    'white', tgt_filename]
             s = subprocess.check_output(cmd)
-            self.logger.debug(s)
-            self.logger.debug('No errors reported by ImageMagick')
+            return s
         except subprocess.CalledProcessError as e:
-            self.logger.error(e)
-            self.logger.error('error: {}'.format(e.output))
+            print('error: {}'.format(e.output))
             raise e
 
     @staticmethod

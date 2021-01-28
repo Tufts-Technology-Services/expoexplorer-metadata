@@ -160,36 +160,36 @@ GRAPPELLI_ADMIN_TITLE = 'Expo Explorer'
 
 # logging
 LOGGING = {
-    'version': 1,
-    'disable_existing_loggers': False,
-    "formatters": {
-        "rq_console": {
-            "format": "%(asctime)s %(message)s",
-            "datefmt": "%H:%M:%S",
-        },
-    },
-    'handlers': {
-        'file': {
-            'level': 'INFO',
-            'class': 'logging.FileHandler',
-            'filename': os.environ['LOG_PATH'],  # '/usr/local/djangoapps/posterform/logs/posterform.log',
-        },
-        "rq_console": {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "root": {"level": "INFO", "handlers": ["file"]},
+    "handlers": {
+        "file": {
             "level": "DEBUG",
-            "class": "rq.utils.ColorizingStreamHandler",
-            "formatter": "rq_console",
-            "exclude": ["%(asctime)s"],
+            "class": "logging.FileHandler",
+            "filename": os.environ['LOG_PATH'],  # "/usr/local/djangoapps/posterform/logs/posterform.log",
+            "formatter": "app",
+        },
+        'console': {
+            'level': 'DEBUG',
+            'class': 'logging.StreamHandler',
+            'formatter': 'app'
         },
     },
-    'loggers': {
-        'django': {
-            'handlers': ['file'],
-            'level': 'INFO',
-            'propagate': True,
+    "loggers": {
+        "django": {
+            "handlers": ["file"],
+            "level": "INFO",
+            "propagate": True
         },
-        "rq.worker": {
-            "handlers": ["rq_console"],
-            "level": "DEBUG"
+    },
+    "formatters": {
+        "app": {
+            "format": (
+                u"%(asctime)s [%(levelname)-8s] "
+                "(%(module)s.%(funcName)s) %(message)s"
+            ),
+            "datefmt": "%Y-%m-%d %H:%M:%S",
         },
     },
 }

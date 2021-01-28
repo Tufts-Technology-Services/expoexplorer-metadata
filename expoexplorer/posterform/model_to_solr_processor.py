@@ -56,8 +56,8 @@ class PosterModelProcessor:
                    'schools_ss': student_items.get('schools', []),
                    'degrees_ss': student_items.get('degrees', []),
                    'is_web_project_b': model.is_web_project,
-                   'thumbnail_link_s': PosterModelProcessor.process_thumbnail_links(300, str(model.id)),
-                   'preview_link_s': PosterModelProcessor.process_thumbnail_links(1500, str(model.id)),
+                   'thumbnail_link_ss': [PosterModelProcessor.process_thumbnail_links(300, str(model.id), 'webp'), PosterModelProcessor.process_thumbnail_links(300, str(model.id), 'png')],
+                   'preview_link_ss': [PosterModelProcessor.process_thumbnail_links(1500, str(model.id), 'webp'), PosterModelProcessor.process_thumbnail_links(1500, str(model.id), 'png')],
                    'countries_ss': geonames_items.get('countries', []),
                    'toponyms_ss': geonames_items.get('toponyms', []),
                    'boost_i': PosterModelProcessor.process_ranking(model.ranking),
@@ -162,14 +162,13 @@ class PosterModelProcessor:
         return PosterModelProcessor.get_year(acad_year, semester)
 
     @staticmethod
-    def process_posterlink(id):
+    def process_posterlink(poster_id):
         url = config.BASE_MEDIA_URL + 'pdf/{}.pdf'
-        return url.format(id)
+        return url.format(poster_id)
 
     @staticmethod
-    def process_thumbnail_links(size, id):
-        url = config.BASE_MEDIA_URL + 'thumbs/{0}/{1}.png'
-        return url.format(size, id)
+    def process_thumbnail_links(size, poster_id, image_ext):
+        return f'{config.BASE_MEDIA_URL}thumbs/{size}/{poster_id}.{image_ext}'
 
     @staticmethod
     def process_course(course):
