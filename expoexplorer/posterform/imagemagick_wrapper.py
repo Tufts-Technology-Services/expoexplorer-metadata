@@ -17,11 +17,11 @@ class ImageMagickConvertWrapper:
         :param long_edge_tgt:
         :return:
         """
-        print('converting {0} to {1} using ImageMagick directly...'.format(self.image_file, tgt_filename))
+        print('converting {0} to {1} using GraphicsMagick directly...'.format(self.image_file, tgt_filename))
         size_str = str(long_edge_tgt) + 'x' + str(long_edge_tgt)
         try:
             file_ref = (self.image_file + '[0]') if self.image_file.lower().endswith('pdf') else self.image_file
-            cmd = ['convert', file_ref, '-strip', '-resize', size_str, '-background',
+            cmd = ['gm', 'convert', file_ref, '-strip', '-resize', size_str, '-background',
                    'white', tgt_filename]
             s = subprocess.check_output(cmd)
             return s
@@ -32,10 +32,10 @@ class ImageMagickConvertWrapper:
     @staticmethod
     def get_size(image_file):
         """
-        calls ImageMagick 6 'identify' command to get the size of the image as w, h tuple
+        calls GraphicsMagick 'identify' command to get the size of the image as w, h tuple
         :param image_file:
         :return:
         """
-        s = subprocess.check_output(['identify', '-format', '"%[fx:w],%[fx:h]"', image_file])
+        s = subprocess.check_output(['gm', 'identify', '-format', '"%w,%h"', image_file])
         wh_list = s.decode('utf-8').strip('"').split(',')
         return int(wh_list[0]), int(wh_list[1])
