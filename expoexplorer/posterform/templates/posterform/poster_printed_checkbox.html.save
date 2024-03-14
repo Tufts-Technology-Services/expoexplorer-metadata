@@ -1,0 +1,31 @@
+{% include "django/forms/widgets/input.html" %}
+<div>
+<div style="max-width:55em;padding:.5em;">
+<p style="padding-bottom:.5em;"><span style="font-weight:bold">
+Submission Guidelines
+</span></p>
+
+<ol>
+  <li>Fill out this project form and opt in to the GIS expo event through the checkbox above.</li>
+  <ol type="a">
+    <li>If your project is a StoryMap/Web-based project, make sure to update the projects sharing permissions to “public” in ArcGIS Online.</li>
+    <li>If your project is a Poster:<li>
+      <ol type="i"> 
+        <li>Print your poster at the Tisch Data Lab when a Lab Assistant is on duty at least 1 day before the event.</li> 
+        <li>Mount and glue your poster to the provided posterboard and put it on the GIS Expo pile</li>
+      </ol>
+   </ol>
+</ol>
+
+<p style="padding-bottom:.5em;">
+To learn more about the GIS Expo submission guidelines, visit the <a href="https://go.tufts.edu/GISExpoEven">event website.</a> 
+</p>
+</div></div>
+<script>
+$(function(){
+  var cb = $('input[id="id_printed"]');
+  var lbl = $('label[for="id_printed"]');
+  lbl.remove();
+  cb.after(lbl);
+});
+</script>

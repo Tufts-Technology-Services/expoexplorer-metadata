@@ -14,8 +14,8 @@ def reindex_all():
         proc = PosterModelProcessor()
         si = SolrIndexer(config.SOLR_URL, proc)
         # posters will be paged, so order by is needed                                                                                                                    
-        posters = Poster.objects.filter(reviewed=True, release_form=True).order_by('id')                                                                                
-        # posters = Poster.objects.filter(release_form=True).order_by('id')                                                                                                    
+        #posters = Poster.objects.filter(reviewed=True, release_form=True).order_by('id')                                                                                
+        posters = Poster.objects.filter(release_form=True).order_by('id')                                                                                                    
         si.clear_collection()
         si.add_models(posters)
     except Exception as e:

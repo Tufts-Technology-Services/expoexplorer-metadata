@@ -1,0 +1,25 @@
+<div>
+<div style="max-width:55em;padding:.5em;">
+<p style="padding-bottom:.5em;"><span style="font-weight:bold;font-size:larger;">
+ABOUT THE GIS EXPO EVENT
+</span></p>
+<p style="padding-bottom:.5em;">
+The GIS Expo is an annual event in May where Tufts students, faculty, and researchers can showcase their GIS projects, posters, Storymaps, and research. 
+</p>
+<p style="padding-bottom:.5em;">
+There are no formal presentations at the GIS Expo. Additionally, you do not need to be in attendance to have your project included in the GIS expo.
+</p>
+<p style="padding-bottom:.5em;">
+To learn more about the GIS Expo event and submission guidelines, see our <a href="https://go.tufts.edu/GISExpoEvent">event website</a>.
+</p>
+</div></div>
+{% include "django/forms/widgets/input.html" %}
+<script>
+$(function(){
+  var cb = $('input[id="id_enter_expo"]');
+  var lbl = $('label[for="id_enter_expo"]');
+  lbl.remove();
+  cb.after(lbl);
+});
+</script>
+

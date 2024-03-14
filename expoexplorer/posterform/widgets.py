@@ -74,6 +74,14 @@ class PosterReleaseCheckboxInput(forms.CheckboxInput):
     template_name = 'posterform/poster_release_checkbox.html'
 
 
+class PosterExpoEntranceCheckboxInput(forms.CheckboxInput):
+    template_name = 'posterform/expo_entrance_checkbox.html'
+
+
+class PosterPrintedCheckboxInput(forms.CheckboxInput):
+    template_name = 'posterform/poster_printed_checkbox.html'
+
+
 class IsWebProjectCheckboxInput(forms.CheckboxInput):
     template_name = 'posterform/is_web_project_checkbox.html'
 
