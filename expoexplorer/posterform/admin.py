@@ -474,11 +474,11 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
                 ('Course', {'fields': ('course', 'semester', 'acad_year')}),
                 ('Project', {'fields': ('is_web_project', 'web_project_url', 'pdf_poster', 'show_thumbnail', 'title',
                                         'topics', 'subtopics', 'methods', 'geoname_ids')}),
-                ('Info', {'fields': ('release_form', 'printed', 'ranking', 'is_winner', 'reviewed',
+                ('Info', {'fields': ('enter_expo', 'printed', 'release_form', 'ranking', 'is_winner', 'reviewed',
                                      'created', 'modified')})
             ),
             'editor': (
-                ('Info', {'fields': ('show_thumbnail', 'release_form', 'printed', 'created', 'modified')}),
+                ('Info', {'fields': ('show_thumbnail', 'enter_expo', 'printed', 'release_form', 'created', 'modified')}),
                 ('Students', {'classes': ('placeholder studentinfo_set-group',), 'fields': ()}),
                 ('Course', {'fields': ('course', 'semester', 'acad_year')}),
                 ('Project', {'fields': ('is_web_project', 'web_project_url', 'pdf_poster', 'show_thumbnail', 'title',
@@ -490,6 +490,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
                 ('Course', {'fields': ('course', 'semester', 'acad_year')}),
                 ('Project', {'fields': ('is_web_project', 'web_project_url', 'pdf_poster', 'show_thumbnail', 'title',
                                         'topics', 'subtopics', 'methods', 'geoname_ids')}),
+                ('GIS Expo Event', {'fields': ('enter_expo', 'printed',)}),
                 ('Release Form', {'fields': ('release_form',)})
             )
         }

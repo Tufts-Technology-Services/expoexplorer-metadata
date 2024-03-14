@@ -206,11 +206,11 @@ class Poster(models.Model):
     web_project_url = models.URLField(max_length=500, null=True, blank=True)
 
     release_form = models.BooleanField(default=True, verbose_name='I agree')
-
+    enter_expo = models.BooleanField(verbose_name='Include my project in the GIS Expo event', default=True)
     is_winner = models.BooleanField(verbose_name='poster winner', default=False)
 
     reviewed = models.BooleanField(default=False)
-    printed = models.BooleanField(default=False)
+    printed = models.BooleanField(verbose_name="My poster is printed", default=False)
 
     # how the poster should be boosted in the rankings
     ranking = models.IntegerField(default=3, validators=[MaxValueValidator(5), MinValueValidator(1)])

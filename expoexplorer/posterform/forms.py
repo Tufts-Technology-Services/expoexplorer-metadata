@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.forms.models import ModelForm, ModelMultipleChoiceField
 
 from .utils import upsert_geoname
-from .widgets import GeonamesAutocompleteSelectMultiple, PosterReleaseCheckboxInput, IsWebProjectCheckboxInput, FileInputWithText
+from .widgets import GeonamesAutocompleteSelectMultiple, PosterReleaseCheckboxInput, IsWebProjectCheckboxInput, FileInputWithText, PosterExpoEntranceCheckboxInput, PosterPrintedCheckboxInput
 from .models import Poster, GeoNameId, Course, Degree, School, Department, Topic, SubTopic, Method, StudentInfo
 from constance import config
 from datetime import date
@@ -71,6 +71,7 @@ class PosterForm(ModelForm):
         exclude = []
         widgets = {'geoname_ids': GeonamesAutocompleteSelectMultiple, 'methods': forms.CheckboxSelectMultiple,
                    'topics': forms.CheckboxSelectMultiple, 'release_form': PosterReleaseCheckboxInput,
+                   'enter_expo': PosterExpoEntranceCheckboxInput, 'printed': PosterPrintedCheckboxInput,
                    'is_web_project': IsWebProjectCheckboxInput, 'pdf_poster': FileInputWithText}
         field_classes = {'geoname_ids': AddGeonameField}
 

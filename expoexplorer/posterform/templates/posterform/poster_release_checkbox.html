@@ -1,27 +1,41 @@
-{% include "django/forms/widgets/input.html" %}
 <div>
 <div style="max-width:55em;padding:.5em;">
 <p style="padding-bottom:.5em;"><span style="font-weight:bold;font-size:larger;">
 COPYRIGHT LICENSE AND RELEASE FOR STUDENT WORK</span></p>
-<p style="padding-bottom:.5em;">I hereby grant Tufts University (“Tufts” or the “University”) a limited, non-exclusive, perpetual license to copy, 
-publish, perform, create derivative works, incorporate into compilations or collective works, and distribute any works of authorship I create during the above 
-identified Tufts credit class (collectively, the “Works”) for educational purposes; and for promoting, marketing and advertising Tufts and its educational 
-services worldwide.
-I grant the following release and certifications:</p>
-<p style="padding-bottom:.5em;"><span style="font-weight:bold;">Privacy Release:</span> I hereby authorize and consent to the release, 
-maintenance and display of my name if necessary, and any other personal information incorporated into the Work. I hereby release Tufts University, its trustees, 
-officers, faculty, employees, and agents from any and all claims, demands, causes of action, and suits, including but not limited to claims for invasion of privacy, 
-defamation, breach of contract or other breach of duty (including obligations under the Family Educational Rights and Privacy Act) arising out of 
-or in connection with the maintenance, use or release of any personal information as described above.
-I certify that I am the owner of the copyright to the Work and that I have not and will not grant any right or restriction that would prevent its use consistent with 
-this license. Except as explicitly indicated on the Work, all aspects of the Work are original to me and have not been copied. 
-I hereby certify that I am of legal age. (A parent or legal guardian must sign for a minor.)</p>
+<p style="padding-bottom:.5em;">
+I hereby grant Trustees of Tufts College (“Tufts University”, “Tufts” or the “University”) a limited, non-exclusive, perpetual license to copy, 
+publish, perform, create derivative works, incorporate into compilations or collective works, and distribute any works of authorship I create 
+during the above identified Tufts credit class (collectively, the “Works”) for educational purposes; and for promoting, marketing and 
+advertising Tufts and its educational services worldwide. 
+I grant the following release and certifications:
+</p>
+<p style="padding-bottom:.5em;">
+<span style="font-weight:bold;">
+Privacy Release:
+</span> 
+I hereby authorize and consent to the release, maintenance and display of my name if necessary, and any other personal information incorporated into the Works. 
+I hereby release Trustees of Tufts College, its trustees, officers, faculty, employees, and agents from any and all claims, demands, causes of action, and suits, 
+including but not limited to claims for invasion of privacy, defamation, breach of contract or other breach of duty (including obligations under the Family Educational Rights 
+and Privacy Act) arising out of or in connection with the maintenance, use or release of any personal information as described above. 
+I certify that I am the owner of the copyright to the Works, and that no other individual or entity may claim any rights, 
+title and/or interest in and to the Works, and that I have not and will not grant any right or restriction that would prevent its use consistent with this license. 
+</p>
+<p style="padding-bottom:.5em;">
+The rights and obligations under this agreement will inure to the benefit and be binding upon any of Creator’s successors and assignees, as well as any of Tufts’ successors 
+and assignees.  This release shall be governed in all respects by the laws of the Commonwealth of Massachusetts and any applicable federal laws.  Both parties consent to jurisdiction 
+under the state and federal courts within the Commonwealth of Massachusetts.
+</p>
+<p style="padding-bottom:.5em;">
+Except as explicitly indicated on the Works, all aspects of the Works are original to me and have not been copied. 
+I hereby certify that I am of legal age. (A parent or legal guardian must sign for a minor.)
+</p>
 </div></div>
+{% include "django/forms/widgets/input.html" %}
 <script>
 $(function(){
-var cb = $('input[id="id_release_form"]');
-var lbl = $('label[for="id_release_form"]');
-lbl.remove();
-cb.after(lbl);
+  var cb = $('input[id="id_release_form"]');
+  var lbl = $('label[for="id_release_form"]');
+  lbl.remove();
+  cb.after(lbl);
 });
 </script>
