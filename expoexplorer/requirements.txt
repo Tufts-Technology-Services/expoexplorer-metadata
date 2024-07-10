@@ -1,5 +1,5 @@
 beautifulsoup4==4.12.3
-Django==5.0.6
+Django>=5.0.7
 django-constance==3.1.0
 django-grappelli==4.0.1 
 django-rq==2.10.1
