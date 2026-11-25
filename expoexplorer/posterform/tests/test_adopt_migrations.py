@@ -15,6 +15,11 @@ from django.test import TransactionTestCase
 from posterform.models import Course, Poster
 
 LEGACY_MIGRATIONS = ['0001_initial', '0002_auto_20181204_1530', '0003_poster_printed']
+# What production's django_migrations table records for posterform (2026-11-25). 0002_auto_20190506_2149
+# has no migration file anywhere; it was applied in 2019 alongside 0001.
+PRODUCTION_MIGRATIONS = ['0001_initial', '0002_auto_20190506_2113', '0002_auto_20190506_2149',
+                         '0003_auto_20191217_1649', '0004_auto_20191217_1658', '0005_auto_20200504_1638',
+                         '0006_auto_20210827_1559', '0007_auto_20231121_1844']
 
 
 def recorded_posterform_migrations():
@@ -90,6 +95,14 @@ class AdoptMigrationsTests(TransactionTestCase):
         self.assertIn('0003_poster_printed', output)
         self.assertIn('Recorded posterform 0001_initial as applied', output)
 
+    def test_production_records_are_replaced(self):
+        record_legacy_migrations(PRODUCTION_MIGRATIONS)
+
+        output = run_adopt_command()
+
+        self.assertEqual(recorded_posterform_migrations(), ['0001_initial'])
+        self.assertIn('Removed 7 locally generated migration records', output)
+
     def test_dry_run_changes_nothing(self):
         record_legacy_migrations()
 
@@ -108,7 +121,7 @@ class AdoptMigrationsTests(TransactionTestCase):
     def test_already_tracked_database_is_left_alone(self):
         output = run_adopt_command()
 
-        self.assertEqual(recorded_posterform_migrations(), ['0001_initial'])
+        self.assertEqual(recorded_posterform_migrations(), ['0001_initial', '0002_convert_shibboleth_access_list'])
         self.assertIn('already tracked', output)
 
     def test_running_twice_is_harmless(self):
