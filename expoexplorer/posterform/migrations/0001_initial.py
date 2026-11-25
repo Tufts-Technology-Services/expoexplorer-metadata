@@ -125,7 +125,7 @@ class Migration(migrations.Migration):
                 ('semester', models.CharField(choices=[('Spring', 'Spring'), ('Summer', 'Summer'), ('Fall', 'Fall')], max_length=20, verbose_name='semester')),
                 ('acad_year', models.CharField(max_length=9, validators=[posterform.models.validate_acad_year], verbose_name='academic year')),
                 ('title', models.CharField(max_length=500, verbose_name='title of GIS project')),
-                ('pdf_poster', models.FileField(storage=posterform.storage.OverwriteStorage('/tmp/claude-502/expoexplorer-test-media'), upload_to=posterform.models.Poster.upload_path_handler, validators=[django.core.validators.FileExtensionValidator(['pdf', 'png', 'jpg', 'gif', 'tif', 'jpeg'])], verbose_name='poster PDF or project screenshot')),
+                ('pdf_poster', models.FileField(storage=posterform.storage.poster_storage, upload_to=posterform.models.Poster.upload_path_handler, validators=[django.core.validators.FileExtensionValidator(['pdf', 'png', 'jpg', 'gif', 'tif', 'jpeg'])], verbose_name='poster PDF or project screenshot')),
                 ('thumbnail_status', models.CharField(blank=True, default='unset', max_length=10)),
                 ('is_web_project', models.BooleanField(default=False)),
                 ('web_project_url', models.URLField(blank=True, max_length=500, null=True)),
