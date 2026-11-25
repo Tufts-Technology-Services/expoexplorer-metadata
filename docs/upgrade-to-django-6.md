@@ -196,10 +196,15 @@ curl -s http://localhost:8000/posters/api/metadata > /tmp/metadata-after.json
 python3 - <<'EOF'
 import json
 def load(path):
+    # Child ids are random per request, and list order varies between requests; ignore both.
     docs = json.load(open(path))
-    for doc in docs:
-        for child in (doc or {}).get('_childDocuments_', []):
-            child.pop('id', None)   # random per request
+    for doc in filter(None, docs):
+        for child in doc.get('_childDocuments_', []):
+            child.pop('id', None)
+        doc['_childDocuments_'] = sorted(doc.get('_childDocuments_', []), key=lambda c: json.dumps(c, sort_keys=True))
+        for key, value in doc.items():
+            if key.endswith('_ss'):
+                doc[key] = sorted(value)
     return docs
 print('metadata unchanged' if load('/root/metadata-before-django6.json') == load('/tmp/metadata-after.json') else 'METADATA DIFFERS')
 EOF
