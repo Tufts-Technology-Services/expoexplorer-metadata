@@ -20,12 +20,14 @@ from django.urls.conf import include
 from django.conf import settings
 from django.conf.urls.static import static
 from django.views.generic.base import RedirectView
+from .views import health_check
 
 urlpatterns = [
+    path('health/', health_check),
     #re_path(r'^shib_test/', include('shibboleth.urls', namespace='shibboleth')),
     path('grappelli/', include('grappelli.urls')),  # grappelli URLS
     path('admin/', admin.site.urls),
     path('posters/', include('posterform.urls')),
     path('admin/django-rq/', include('django_rq.urls')),
-    re_path(r'^$', RedirectView.as_view(url='/posterform/admin/posterform/poster', permanent=False), name='index')
+    re_path(r'^$', RedirectView.as_view(url='/admin/posterform/poster', permanent=False), name='index')
 ]

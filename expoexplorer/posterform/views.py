@@ -1,12 +1,15 @@
 import json
-
+import csv
+from datetime import datetime
 from django.contrib.auth.decorators import user_passes_test
 from django.http.response import HttpResponse, JsonResponse
 from constance import config
 
+from .model_to_doc_processor import PosterModelDocProcessor
 from .model_to_solr_processor import PosterModelProcessor
+from .model_to_csv_processor import PosterModelToCSVProcessor
 from .index_solr import SolrIndexer
-
+from .convert_solr import SolrConverter
 from .generate_thumbs import ThumbGenerator
 from .models import Poster
 from .geonames_client import GeoNamesClient
@@ -34,9 +37,44 @@ def reindex_posters(request):
     return HttpResponse("Posters reindexed")
 
 
+@user_passes_test(lambda u: u.is_superuser)
+def csv_export(request):
+    acad_year = request.GET.get('acad_year', '')
+    start_date = request.GET.get('updated_since', '01-01-1999')
+    projects = None
+  
+    if len(acad_year) == 0:
+        projects = Poster.objects.filter(last_modified__date__gte=datetime.strptime(start_date, '%m-%d-%Y')).order_by('id').prefetch_related()
+    else:
+        projects = Poster.objects.filter(last_modified__date__gte=datetime.strptime(start_date, '%m-%d-%Y'), acad_year=acad_year).order_by('id').prefetch_related()
+
+    sc = SolrConverter(PosterModelToCSVProcessor())
+    data = sc.convert(projects)
+    field_names = data[0].keys()
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename=gis_projects.csv'
+    writer = csv.writer(response)
+
+    writer.writerow(field_names)
+    for obj in data:
+        row = [obj[field] for field in field_names]
+        if row:
+            writer.writerow(row)
+
+    return response
+
+
+#@user_passes_test(lambda u: u.is_superuser)
+def poster_metadata(request):
+    #posters = Poster.objects.all().order_by('id').prefetch_related('geoname_ids')
+    posters = Poster.objects.all().order_by('id').prefetch_related()
+    sc = SolrConverter(PosterModelDocProcessor())
+    return HttpResponse(json.dumps(sc.convert(posters)), content_type='application/json')
+ 
+
 class ThumbnailView:
     @user_passes_test(lambda u: u.is_superuser)
-    def generate_thumbnails(reguest):
+    def generate_thumbnails(request):
         posters = Poster.objects.all()
         for p in posters:
             try:
