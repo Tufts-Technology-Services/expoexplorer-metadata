@@ -1,0 +1,21 @@
+[project]
+name = "expoexplorer-metadata"
+version = "3.0.0"
+description = "Poster metadata entry form (Django admin) for ExpoExplorer"
+readme = "readme.md"
+requires-python = ">=3.12"
+dependencies = [
+    "Django>=6.1,<6.2",
+    "django-constance>=4.5",
+    "django-grappelli>=5.0,<5.1",
+    "django-rq>=4.2",
+    "gunicorn>=23",
+    "psycopg[binary]>=3.2",
+    "pysolr>=3.11",
+    "python-dotenv>=1.2",
+    "requests>=2.32",
+    "whitenoise>=6.9",
+]
+
+[tool.uv]
+package = false
