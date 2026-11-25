@@ -6,7 +6,7 @@ Shib-Remote-User and Shib-Mail request headers, and Django trusts them completel
 remove those headers on every request, and the app's port must only be reachable through httpd.
 
 Replaces the Tufts fork of django-shibboleth-remoteuser. Users and their groups are managed in the
-Django admin; logging in no longer changes anyone's flags or groups.
+Django admin; logging in only ever adds the defaults below, never takes access away.
 """
 from django.conf import settings
 from django.contrib.auth.backends import RemoteUserBackend
@@ -41,23 +41,34 @@ class ShibbolethRemoteUserMiddleware(PersistentRemoteUserMiddleware):
 
 class ShibbolethRemoteUserBackend(RemoteUserBackend):
     """
-    Creates users on first login as staff in settings.SHIB_DEFAULT_GROUP, so students can use the
-    admin form, and keeps their email in step with Shibboleth.
+    Creates users on first login. Every login makes the user staff (settings.IS_STAFF_DEFAULT), so
+    students can use the admin form, adds them to settings.SHIB_DEFAULT_GROUP, and keeps their email
+    in step with Shibboleth. Nothing is taken away, so roles given in the Users admin, including to
+    accounts added before the person's first login, are kept.
     """
 
     def authenticate(self, request, remote_user):
         user = super().authenticate(request, remote_user)
-        mail = shib_attribute(request, settings.SHIB_MAIL_HEADER) if request else None
-        if user and mail and user.email != mail:
-            user.email = mail
-            user.save(update_fields=['email'])
+        if user:
+            self.apply_login_defaults(user, shib_attribute(request, settings.SHIB_MAIL_HEADER) if request else None)
         return user
 
     def configure_user(self, request, user, created=True):
         if created:
             user.set_unusable_password()
-            user.is_staff = settings.IS_STAFF_DEFAULT
             user.save()
-            group, _ = Group.objects.get_or_create(name=settings.SHIB_DEFAULT_GROUP)
-            user.groups.add(group)
         return user
+
+    @staticmethod
+    def apply_login_defaults(user, mail):
+        changed_fields = []
+        if settings.IS_STAFF_DEFAULT and not user.is_staff:
+            user.is_staff = True
+            changed_fields.append('is_staff')
+        if mail and user.email != mail:
+            user.email = mail
+            changed_fields.append('email')
+        if changed_fields:
+            user.save(update_fields=changed_fields)
+        group, _ = Group.objects.get_or_create(name=settings.SHIB_DEFAULT_GROUP)
+        user.groups.add(group)

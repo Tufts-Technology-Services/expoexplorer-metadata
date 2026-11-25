@@ -2,10 +2,12 @@
 One-time conversion of the Shibboleth AllowedUser access list into Django users and groups.
 
 Until the Django 6 upgrade, a fork of django-shibboleth-remoteuser applied the access list in the
-shibboleth_alloweduser tables at every login: users became staff, listed users got the list's
-staff/superuser flags, and everyone's groups were reset to poster_user plus their listed groups.
-This applies those rules one last time so that roles carry over; from now on they are managed in the
-Django admin. Accounts with a usable password (local, non-Shibboleth logins) are left alone.
+shibboleth_alloweduser tables at every login, so that people could be given roles before their
+account existed. From now on admins give roles in the Users admin (an account can be added before
+the person's first login). This copies the list onto the accounts, adding access only: groups and
+superuser status given in the Users admin are kept, and listed as differences to review.
+Accounts with a usable password (local, non-Shibboleth logins) and the "(null)" placeholder account
+are left alone.
 
 Databases without the shibboleth tables (new installations) are not changed. The old tables are
 kept; see docs/upgrade-to-django-6.md for dropping them.
@@ -14,6 +16,8 @@ from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX, make_password
 from django.db import connection, migrations
 
 DEFAULT_GROUP = 'poster_user'
+# What mod_shib sent for a missing username; old logins created an account with this name.
+PLACEHOLDER_USERNAMES = {'', '(null)'}
 
 
 def read_access_list():
@@ -45,8 +49,11 @@ def convert_access_list(apps, schema_editor):
         return
 
     shibboleth_users = {user.username: user for user in User.objects.filter(password__startswith=UNUSABLE_PASSWORD_PREFIX)}
-    changes = []
+    changes, differences = [], []
     for username in sorted(set(shibboleth_users) | set(access_list)):
+        if username.strip() in PLACEHOLDER_USERNAMES:
+            changes.append(f'{username}: skipped; a placeholder created by a failed login, not a person (delete it)')
+            continue
         user = shibboleth_users.get(username)
         if user is None:
             user = User.objects.filter(username=username).first()
@@ -57,26 +64,36 @@ def convert_access_list(apps, schema_editor):
                 user = User.objects.create(username=username, password=make_password(None))
                 changes.append(f'{username}: created from the access list')
 
-        is_staff, is_superuser = True, user.is_superuser
-        groups = {DEFAULT_GROUP}
-        if username in access_list:
-            is_staff, is_superuser, listed_groups = access_list[username]
-            groups |= listed_groups
+        listed = access_list.get(username)
+        wanted_staff, wanted_superuser, wanted_groups = listed if listed else (True, False, set())
+        wanted_groups = wanted_groups | {DEFAULT_GROUP}
 
+        is_staff, is_superuser = user.is_staff or wanted_staff, user.is_superuser or wanted_superuser
         if (user.is_staff, user.is_superuser) != (is_staff, is_superuser):
             changes.append(f'{username}: staff {user.is_staff} -> {is_staff}, superuser {user.is_superuser} -> {is_superuser}')
             user.is_staff, user.is_superuser = is_staff, is_superuser
             user.save(update_fields=['is_staff', 'is_superuser'])
 
         current_groups = set(user.groups.values_list('name', flat=True))
-        if current_groups != groups:
-            changes.append(f'{username}: groups {sorted(current_groups)} -> {sorted(groups)}')
-            user.groups.set([Group.objects.get_or_create(name=name)[0] for name in sorted(groups)])
+        missing_groups = wanted_groups - current_groups
+        if missing_groups:
+            changes.append(f'{username}: groups {sorted(current_groups)} -> {sorted(current_groups | missing_groups)}')
+            user.groups.add(*[Group.objects.get_or_create(name=name)[0] for name in sorted(missing_groups)])
+
+        extra_groups = current_groups - wanted_groups
+        if extra_groups:
+            differences.append(f"{username}: keeps {sorted(extra_groups)}, which the access list doesn't give")
+        if listed and user.is_superuser and not wanted_superuser:
+            differences.append(f"{username}: keeps superuser, which the access list doesn't give")
 
     print(f'\n  posterform: converted the AllowedUser access list ({len(access_list)} entries); '
           f'{len(changes) or "no"} changes')
     for change in changes:
         print(f'    {change}')
+    if differences:
+        print(f'  Access given in the Users admin and kept; review it there ({len(differences)}):')
+        for difference in differences:
+            print(f'    {difference}')
 
 
 class Migration(migrations.Migration):

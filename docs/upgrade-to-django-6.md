@@ -13,7 +13,7 @@ the cutover; the database upgrade can be done on an earlier day.
 | Thumbnail workers | `rqworker`, `rqworker2`, `rqworker3` services | the same image, `worker` command |
 | PostgreSQL | 13 | 16 (Django 6.1 needs 15 or newer) |
 | Static files | httpd `Alias /static/` | served by the app (WhiteNoise) |
-| Admin roles | reset at every login from the Shibboleth AllowedUser list | managed in the Django admin (Users) |
+| Admin roles | reset at every login from the Shibboleth AllowedUser list | given in the Django admin (Users); logins only add staff and `poster_user` |
 | posterform migrations | generated on the host, never in git | committed in the repository |
 
 These stay the same: the URLs (`/admin/`, `/posters/api/...`, `/health/`, `/media/`), the
@@ -24,8 +24,10 @@ Behaviour that changes for users:
 
 - First-time logins work. The old Shibboleth package failed every user's first login with a server
   error; the retry worked.
-- Admin and editor roles are set on the user in the Django admin. Logging in no longer resets them.
-  The upgrade copies the AllowedUser list onto the users once (see step 5).
+- Admin and editor roles are given in the Django admin under Users, including to accounts added
+  before the person's first login ("Users and roles" in the README). Logging in no longer removes
+  roles. The upgrade adds the AllowedUser list's roles to the accounts once and keeps roles given in
+  the admin (see step 2).
 - The RQ dashboard at `/admin/django-rq/` works again for superusers. It returned 404 on Django 4.2.
 
 ## Before the cutover
@@ -76,8 +78,14 @@ Read the output:
   migrations, and it has changed nothing. Send that list to whoever maintains the app before going
   further. Lines starting with `Warning:` (an index missing or named differently, an extra column)
   do not block the upgrade, but note them.
-- `posterform.0002_convert_shibboleth_access_list` prints every user whose staff or superuser flag
-  or groups it changes. Check that the admins and editors you expect are listed with the right roles.
+- `posterform.0002_convert_shibboleth_access_list` only adds access. It prints every account it
+  changes: Shibboleth accounts that weren't staff become staff in `poster_user`, and people on the
+  AllowedUser list get its groups and superuser status. Check that the admins and editors you expect
+  are there. Under "Access given in the Users admin and kept" it lists accounts with more access
+  than the list gives (editors added in the admin, for example). Nothing is removed from them; after
+  the cutover, review them under Users and take away what is no longer needed.
+- `(null): skipped` is an account left behind by failed logins under the old Shibboleth package.
+  It's deleted in step 5.
 
 Drop the rehearsal database (and the dump, which holds student names) when you're done.
 
@@ -166,7 +174,15 @@ take httpd's access to `/media/` away.
 
 Check the output as in step 2. If `adopt_posterform_migrations` stops with "do not match", nothing
 has changed: start the old services again (`sudo systemctl enable --now projectform rqworker
-rqworker2 rqworker3`) and investigate.
+rqworker2 rqworker3`) and investigate. Save the output: its "Access given in the Users admin and
+kept" list is what to review after the cutover.
+
+Delete the `(null)` account left by failed logins (the command prints what it deleted):
+
+```sh
+sudo podman run --rm "${RUN_OPTS[@]}" "$IMAGE" manage shell -c \
+  "from django.contrib.auth.models import User; print(User.objects.filter(username='(null)').delete())"
+```
 
 ### 6. Start the new app
 

@@ -29,6 +29,22 @@ which moves databases from before the Django 6 upgrade onto the committed migrat
 Upgrading an existing deployment from the Django 4.2 app: [docs/upgrade-to-django-6.md](docs/upgrade-to-django-6.md).
 `scripts/rehearse_upgrade.sh` rehearses that upgrade against a production-shaped database.
 
+## Users and roles
+
+People log in with Tufts Shibboleth. Their account is created at their first login, and every login
+makes it staff in the `poster_user` group: a student can submit posters and edit their own until
+they're reviewed. The `poster_editor` and `poster_admin` groups give wider access to all posters.
+Superusers can also change the Constance settings and use the RQ dashboard at `/admin/django-rq/`.
+
+Roles are given and taken away in the admin under **Users**; logging in never removes any. To give
+someone a role before their first login, add their account ahead of time:
+
+1. **Users → Add user**. Username: their Tufts username (for example `jdoe01`). Set
+   **Password-based authentication** to **Disabled**, and save.
+2. On the next page, add them to `poster_editor` or `poster_admin`, and save.
+
+At their first login they keep that group and also get staff and `poster_user`.
+
 ## Backups
 
 ```sh
