@@ -1,0 +1,127 @@
+name: Tests, upgrade rehearsal, container build and push
+
+on:
+  push:
+    branches: [ 'main' ]
+    # Publish semver tags as releases.
+    tags: [ 'v*.*.*' ]
+  pull_request:
+    branches: [ 'main' ]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: [ '5432:5432' ]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+    - name: Run the tests on PostgreSQL 16
+      working-directory: expoexplorer
+      env:
+        DJANGO_SETTINGS_MODULE: expoexplorer.settings_test
+        DB_HOST: localhost
+        DB_PORT: '5432'
+        DB_USER: postgres
+        DB_PASSWD: postgres
+      run: uv run --frozen python manage.py test posterform
+
+  upgrade-rehearsal:
+    runs-on: ubuntu-latest
+    services:
+      # Production runs PostgreSQL 13 today and moves to 16 with the upgrade.
+      postgres13:
+        image: postgres:13
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: posters
+        ports: [ '5413:5432' ]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      postgres16:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: posters
+        ports: [ '5416:5432' ]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0  # the rehearsal checks out the 2019 and 2024 production code
+    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+    - name: Rehearse the upgrade (PostgreSQL 13, then dump/restore into 16)
+      env:
+        DB_HOST: localhost
+        DB_PORT: '5413'
+        NEW_DB_PORT: '5416'
+        DB_NAME: posters
+        DB_USER: postgres
+        DB_PASSWD: postgres
+      run: scripts/rehearse_upgrade.sh
+
+  image:
+    needs: [ test, upgrade-rehearsal ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+    - name: Build the image for the smoke test
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: .
+        load: true
+        tags: posterform:smoke
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+
+    - name: Smoke-test the image
+      run: |
+        # Thumbnails: PDF rendering through Ghostscript, PNG and lossless WebP output.
+        docker run --rm --entrypoint sh posterform:smoke -c '
+          set -e; cd /tmp
+          gm convert -size 200x100 xc:white poster.pdf
+          gm convert "poster.pdf[0]" -strip -resize 300x300 -background white thumb.png
+          gm convert thumb.png -define webp:lossless=true thumb.webp
+          test -s thumb.png && test -s thumb.webp && curl --version > /dev/null'
+        docker run --rm -e SECRET_KEY=smoke-test-key-that-is-long-enough-for-the-checks-0123456789 \
+          -e ALLOWED_HOSTS=localhost -e DB_NAME=x -e DB_USER=x -e DB_PASSWD=x \
+          -e SHIB_LOGIN_URL=/Shibboleth.sso/Login -e POSTER_ROOT=/tmp posterform:smoke manage check
+
+    - name: Log into registry ${{ env.REGISTRY }}
+      if: startsWith(github.ref, 'refs/tags/v')
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Extract Docker metadata
+      id: meta
+      uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+      with:
+        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+
+    - name: Build and push the image (tags only)
+      if: startsWith(github.ref, 'refs/tags/v')
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: .
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
