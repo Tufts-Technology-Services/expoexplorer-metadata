@@ -1,6 +1,6 @@
 [project]
 name = "expoexplorer-metadata"
-version = "3.0.0"
+version = "3.0.1"
 description = "Poster metadata entry form (Django admin) for ExpoExplorer"
 readme = "readme.md"
 requires-python = ">=3.12"
