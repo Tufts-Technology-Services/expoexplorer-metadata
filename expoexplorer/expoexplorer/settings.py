@@ -1,8 +1,8 @@
 """
 Django settings for the ExpoExplorer poster metadata app.
 
-Deployment-specific values come from environment variables, or from expoexplorer/posterform.env
-(see posterform.env.example).
+All deployment-specific values come from environment variables (see posterform.env.example).
+For local development they can also be put in expoexplorer/posterform.env.
 
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
@@ -16,8 +16,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(dotenv_path=BASE_DIR / 'posterform.env')
 
-required_env = ['SECRET_KEY', 'ALLOWED_HOSTS', 'DB_NAME', 'DB_USER', 'DB_PASSWD', 'SHIB_LOGIN_URL', 'LOG_PATH',
-                'POSTER_ROOT']
+required_env = ['SECRET_KEY', 'ALLOWED_HOSTS', 'DB_NAME', 'DB_USER', 'DB_PASSWD', 'SHIB_LOGIN_URL', 'POSTER_ROOT']
 missing_env = [name for name in required_env if name not in os.environ]
 if missing_env:
     raise Exception(f'environment variables {required_env} are all required; missing {missing_env}.')
@@ -57,6 +56,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'expoexplorer.health.HealthCheckMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -91,12 +91,15 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'expoexplorer.wsgi.application'
 
+# DB_HOST may be a hostname or the directory holding the PostgreSQL socket (e.g. /var/run/postgresql).
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': os.environ['DB_NAME'],
         'USER': os.environ['DB_USER'],
         'PASSWORD': os.environ['DB_PASSWD'],
+        'HOST': os.environ.get('DB_HOST', ''),
+        'PORT': os.environ.get('DB_PORT', ''),
     }
 }
 
@@ -132,20 +135,28 @@ USE_TZ = True
 
 GRAPPELLI_ADMIN_TITLE = 'Expo Explorer'
 
+# Logs go to the console (container log); set LOG_PATH to also write a file.
+LOG_PATH = os.environ.get('LOG_PATH', '')
+LOG_HANDLERS = ['console', 'file'] if LOG_PATH else ['console']
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
-    'root': {'level': 'INFO', 'handlers': ['file']},
+    'root': {'level': 'INFO', 'handlers': LOG_HANDLERS},
     'handlers': {
-        'file': {
-            'level': 'INFO',
-            'class': 'logging.FileHandler',
-            'filename': os.environ['LOG_PATH'],
+        'console': {
+            'level': 'DEBUG',
+            'class': 'logging.StreamHandler',
             'formatter': 'app',
         },
+        **({'file': {
+            'level': 'DEBUG',
+            'class': 'logging.FileHandler',
+            'filename': LOG_PATH,
+            'formatter': 'app',
+        }} if LOG_PATH else {}),
     },
     'loggers': {
-        'django': {'handlers': ['file'], 'level': 'INFO', 'propagate': False},
+        'django': {'handlers': LOG_HANDLERS, 'level': 'INFO', 'propagate': False},
     },
     'formatters': {
         'app': {
@@ -155,9 +166,14 @@ LOGGING = {
     },
 }
 
-# httpd serves static files from STATIC_ROOT and media (posters, thumbnails) from POSTER_ROOT.
+# Static files are served by WhiteNoise from the container; media (posters and thumbnails)
+# are served by httpd straight from POSTER_ROOT.
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'static'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.environ['POSTER_ROOT']
@@ -191,10 +207,11 @@ CONSTANCE_CONFIG_FIELDSETS = {
 }
 
 # django-rq
+REDIS_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
 RQ_QUEUES = {
-    'thumbnail': {'HOST': 'localhost', 'PORT': 6379, 'DB': 0},
-    'reindex': {'HOST': 'localhost', 'PORT': 6379, 'DB': 0},
-    'missing_thumbnails': {'HOST': 'localhost', 'PORT': 6379, 'DB': 0},
+    'thumbnail': {'URL': REDIS_URL},
+    'reindex': {'URL': REDIS_URL},
+    'missing_thumbnails': {'URL': REDIS_URL},
 }
 # django-rq 4 would otherwise add its dashboard to the admin, where every staff user (all
 # students) could reach it. The dashboard stays at admin/django-rq/, limited to superusers.
