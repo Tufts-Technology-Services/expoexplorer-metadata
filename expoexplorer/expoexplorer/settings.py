@@ -16,7 +16,8 @@ from dotenv import load_dotenv
 load_dotenv(dotenv_path='./posterform.env')
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE_DIR = '/usr/local/djangoapps/expoexplorer-django/expoexplorer'
+#os.path.dirname(os.path.abspath(__file__))
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/2.0/howto/deployment/checklist/
@@ -34,9 +35,10 @@ SECRET_KEY = os.environ['SECRET_KEY']
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = ('true' == os.environ.get('DEBUG', 'false').lower())
 
-# SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
+#SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS').split(';')
-
+CSRF_TRUSTED_ORIGINS = os.environ.get('CSRF_TRUSTED').split(';')
 #SUB_SITE = 'posterform'
 # Application definition
 
@@ -61,6 +63,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'expoexplorer.middleware.InjectShibAttributesMiddleware',
     'shibboleth.middleware.ShibbolethRemoteUserMiddleware',
     'expoexplorer.middleware.RequireSuperuserMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -70,7 +73,7 @@ MIDDLEWARE = [
 ROOT_URLCONF = 'expoexplorer.urls'
 
 SUPERUSER_REQUIRED_URLS = (
-    '/posterform/admin/django-rq/(.*)$',
+    '/admin/django-rq/(.*)$',
 )
 
 TEMPLATES = [
@@ -91,6 +94,10 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'expoexplorer.wsgi.application'
 
+SHIBBOLETH_ATTRIBUTE_MAP = {
+   "SHIB_MAIL": (False, "email"),
+   "SHIB_DISPLAY_NAME": (False, "shortened_name")
+}
 
 # Database
 # https://docs.djangoproject.com/en/2.0/ref/settings/#databases
@@ -165,10 +172,9 @@ GRAPPELLI_ADMIN_TITLE = 'Expo Explorer'
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "root": {"level": "INFO", "handlers": ["file"]},
     "handlers": {
         "file": {
-            "level": "DEBUG",
+            "level": "INFO",
             "class": "logging.FileHandler",
             "filename": os.environ['LOG_PATH'],  # "/usr/local/djangoapps/posterform/logs/posterform.log",
             "formatter": "app",
@@ -180,6 +186,7 @@ LOGGING = {
         },
     },
     "loggers": {
+        "root": {"level": "INFO", "handlers": ["file"]},
         "django": {
             "handlers": ["file"],
             "level": "INFO",
@@ -201,10 +208,12 @@ LOGGING = {
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/2.0/howto/static-files/
 
-STATIC_URL = '/posterform/static/'
+STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'static/')
 
-MEDIA_URL = '/posterform/media/'
+#STATICFILES_DIRS = [os.path.join(BASE_DIR, "static/")]
+
+MEDIA_URL = '/media/'
 MEDIA_ROOT = os.environ['POSTER_ROOT']    # '/gis-storage/expoexplorer-storage/posters/'
 
 FILE_UPLOAD_PERMISSIONS = 0o664
@@ -230,7 +239,7 @@ CONSTANCE_CONFIG = {
     'SOLR_URL': ('http://localhost:8983/solr/posters', 'solr index url', str),
     'SOLR_USER': ('', 'solr user name', str),
     'SOLR_PASSWD': ('', 'solr password', str),
-    'BASE_MEDIA_URL': ('https://expoexplorer.it.tufts.edu/posterform/media/', 'base url for media. used for solr index. trailing slash required.')
+    'BASE_MEDIA_URL': ('https://datalab-projects.it.tufts.edu/media/', 'base url for media. used for solr index. trailing slash required.')
 }
 
 

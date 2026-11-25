@@ -6,6 +6,7 @@ class ExportCsvMixin:
     def export_as_csv(self, request, queryset):
         # TODO: add related fields to the export. May need to make this specific to the Poster model
         # TODO: better labels
+        queryset.prefetch_related()
         meta = self.model._meta
         field_names = [field.name for field in meta.fields]
 
