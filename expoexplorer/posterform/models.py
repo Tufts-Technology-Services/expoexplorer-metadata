@@ -4,13 +4,11 @@ from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator, FileExtensionValidator
 import uuid
 from constance import config
-from .storage import OverwriteStorage
+from .storage import poster_storage
 from datetime import date
 import os
 
 # Create your models here.
-
-storage = OverwriteStorage(settings.MEDIA_ROOT)
 
 
 class Course(models.Model):
@@ -198,7 +196,7 @@ class Poster(models.Model):
 
     pdf_poster = models.FileField(verbose_name='poster PDF or project screenshot',
                                   validators=[FileExtensionValidator(['pdf', 'png', 'jpg', 'gif', 'tif', 'jpeg'])],
-                                  upload_to=upload_path_handler, storage=storage)
+                                  upload_to=upload_path_handler, storage=poster_storage)
 
     thumbnail_status = models.CharField(max_length=10, blank=True, default='unset')
 
