@@ -1,6 +1,6 @@
 """
 Shibboleth login. httpd passes the Shib-Remote-User and Shib-Mail request headers; Django trusts them.
-Roles are managed in the Django admin: logging in no longer changes flags or groups.
+Roles are managed in the Django admin; logging in only adds staff, the default group and the email.
 """
 from django.contrib.auth.models import Group, User
 from django.test import TestCase, override_settings
@@ -35,7 +35,19 @@ class ShibbolethLoginTests(TestCase):
         self.assertEqual(response.status_code, 200)
         user.refresh_from_db()
         self.assertTrue(user.is_superuser)
-        self.assertEqual([g.name for g in user.groups.all()], ['poster_admin'])
+        self.assertEqual(sorted(g.name for g in user.groups.all()), ['poster_admin', 'poster_user'])
+
+    def test_account_created_before_first_login_gets_staff_and_default_group(self):
+        """Admins give roles ahead of time by adding the user (no password) in the Users admin."""
+        user = User.objects.create_user('newed01')
+        user.groups.add(Group.objects.create(name='poster_editor'))
+
+        response = self.client.get(ADMIN_INDEX, **shib_headers('newed01'))
+
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.is_staff)
+        self.assertEqual(sorted(g.name for g in user.groups.all()), ['poster_editor', 'poster_user'])
 
     def test_login_updates_email(self):
         User.objects.create_user('jdoe01', email='old@tufts.edu', is_staff=True)
