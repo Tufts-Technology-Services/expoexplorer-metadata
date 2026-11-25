@@ -27,7 +27,7 @@ if not os.environ.get('DB_HOST'):
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': os.path.join(tempfile.gettempdir(), 'expoexplorer-test.sqlite3'),
+            'NAME': os.environ.get('SQLITE_PATH') or os.path.join(tempfile.gettempdir(), 'expoexplorer-test.sqlite3'),
         }
     }
 
