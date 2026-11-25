@@ -62,7 +62,7 @@ machine with podman:
 ```sh
 pg_dump -Fc -U posteradmin posters > posters-rehearsal.dump        # on the host
 podman run -d --name pg16 -e POSTGRES_PASSWORD=rehearsal -e POSTGRES_DB=posters -p 5499:5432 postgres:16
-pg_restore -h localhost -p 5499 -U postgres --no-owner -d posters posters-rehearsal.dump
+podman exec -i pg16 pg_restore -U postgres --no-owner -d posters < posters-rehearsal.dump   # 16's own pg_restore
 podman run --rm --network host \
     -e SECRET_KEY=rehearsal -e ALLOWED_HOSTS=localhost -e SHIB_LOGIN_URL=/login -e POSTER_ROOT=/tmp \
     -e DB_HOST=localhost -e DB_PORT=5499 -e DB_NAME=posters -e DB_USER=postgres -e DB_PASSWD=rehearsal \

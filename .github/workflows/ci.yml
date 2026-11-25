@@ -67,6 +67,9 @@ jobs:
         DB_NAME: posters
         DB_USER: postgres
         DB_PASSWD: postgres
+        # PostgreSQL 16's client tools, as on the upgraded host; the runner's are newer.
+        PG_DUMP: docker run --rm --network host -e PGPASSWORD postgres:16 pg_dump
+        PG_RESTORE: docker run --rm -i --network host -e PGPASSWORD postgres:16 pg_restore
       run: scripts/rehearse_upgrade.sh
 
   image:

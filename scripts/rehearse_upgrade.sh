@@ -14,7 +14,9 @@
 #       scripts/rehearse_upgrade.sh              # an empty PostgreSQL database
 #   ... NEW_DB_PORT=5433 scripts/rehearse_upgrade.sh
 #       # as in CI and the runbook: 2019/2024 on PostgreSQL 13 (DB_PORT), then pg_dump/pg_restore
-#       # into an empty database of the same name on PostgreSQL 16 (NEW_DB_PORT) for the upgrade
+#       # into an empty database of the same name on PostgreSQL 16 (NEW_DB_PORT) for the upgrade.
+#       # PG_DUMP and PG_RESTORE override the client commands; they must come from PostgreSQL 16
+#       # (newer pg_dump writes settings, such as transaction_timeout, that 16 rejects).
 set -euo pipefail
 
 REPO=$(git rev-parse --show-toplevel)
@@ -79,9 +81,12 @@ cp -R "$(shibboleth_migrations "$WORK/venv-2019")/migrations" "$(shibboleth_migr
 
 if [ -n "${NEW_DB_PORT:-}" ]; then
     echo "== moving the database to the server on port $NEW_DB_PORT"
-    PGPASSWORD="$DB_PASSWD" pg_dump -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -Fc --no-owner "$DB_NAME" > "$WORK/posters.dump"
-    PGPASSWORD="$DB_PASSWD" pg_restore -h "${NEW_DB_HOST:-$DB_HOST}" -p "$NEW_DB_PORT" -U "$DB_USER" --no-owner \
-        -d "$DB_NAME" "$WORK/posters.dump"
+    read -r -a pg_dump_command <<< "${PG_DUMP:-pg_dump}"
+    read -r -a pg_restore_command <<< "${PG_RESTORE:-pg_restore}"
+    export PGPASSWORD="$DB_PASSWD"
+    "${pg_dump_command[@]}" -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -Fc --no-owner "$DB_NAME" > "$WORK/posters.dump"
+    "${pg_restore_command[@]}" -h "${NEW_DB_HOST:-$DB_HOST}" -p "$NEW_DB_PORT" -U "$DB_USER" --no-owner \
+        --exit-on-error -d "$DB_NAME" < "$WORK/posters.dump"
     export DB_HOST="${NEW_DB_HOST:-$DB_HOST}" DB_PORT="$NEW_DB_PORT"
 fi
 
