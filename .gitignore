@@ -3,7 +3,6 @@
 /local
 *~
 
-expoexplorer/posterform/migrations
 
 expoexplorer/db.sqlite3.old
 expoexplorer/dump.json
@@ -128,3 +127,7 @@ local/
 auth.json
 posterform.json
 *.env
+# Claude Code (local only)
+CLAUDE.md
+CLAUDE.local.md
+.claude/*

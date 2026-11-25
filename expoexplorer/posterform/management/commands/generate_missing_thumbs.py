@@ -8,4 +8,4 @@ class Command(BaseCommand):
         posters = Poster.objects.all()
         print('...generating missing preview images')
         for f in posters:
-            generate_missing_thumbnails(f)
+            generate_missing_thumbnails(f.pk)

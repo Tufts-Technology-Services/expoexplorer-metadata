@@ -1,0 +1,12 @@
+.git
+.github
+.claude
+CLAUDE.md
+venv
+.venv
+**/__pycache__
+**/*.pyc
+**/*.env
+expoexplorer/static
+expoexplorer/local
+docs
