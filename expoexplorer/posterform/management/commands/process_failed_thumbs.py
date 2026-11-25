@@ -8,4 +8,4 @@ class Command(BaseCommand):
         failed = Poster.objects.filter(thumbnail_status='failed')
         print('...re-processing {} preview images'.format(len(failed)))
         for f in failed:
-            process_thumbnails.delay(f)        
+            process_thumbnails.delay(f.pk)

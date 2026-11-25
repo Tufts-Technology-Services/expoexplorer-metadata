@@ -183,7 +183,7 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
 
         if self.is_admin(request):
             return qs
-        return qs.filter(created_by=request.user, reviewed=False)
+        return qs.filter(created_by=request.user.username, reviewed=False)
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         # custom label for course field
@@ -517,5 +517,5 @@ class PosterAdmin(admin.ModelAdmin, ExportCsvMixin):
         if 'pdf_poster' in request.FILES:
             # print('generating thumbnails')
             # generate thumbnails asynchronously
-            process_thumbnails.delay(Poster.objects.get(pk=obj.pk))
+            process_thumbnails.delay(obj.pk)
 
