@@ -10,3 +10,7 @@ venv
 expoexplorer/static
 expoexplorer/local
 docs
+# Data files with personal information; the app doesn't use them at runtime.
+expoexplorer/posterform/posters_2022.csv
+expoexplorer/posterform/fixtures/admin_users.json
+**/*~
