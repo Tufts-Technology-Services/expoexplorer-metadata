@@ -23,6 +23,14 @@ CI builds the container image and publishes it to ghcr.io for `v*.*.*` tags. The
 app (`web`), a thumbnail worker (`worker`) or the database migrations (`migrate`); see
 `Dockerfile` and `docker-entrypoint.sh`.
 
+If the image push fails with `permission_denied: read_package`, a package administrator should
+check the `expoexplorer-metadata` container package's **Package settings → Manage Actions access**
+and grant this repository **Write** access. The workflow already requests `packages: write`;
+that token permission alone does not grant access to an existing package. See
+[GitHub's package access instructions](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#ensuring-workflow-access-to-your-package).
+After correcting access, rerun the failed tag workflow. It also publishes `latest`, so check that
+the tag is still the intended latest release before rerunning.
+
 Always deploy with `migrate` before starting `web`. It first runs `adopt_posterform_migrations`,
 which moves databases from before the Django 6 upgrade onto the committed migrations.
 
