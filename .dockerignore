@@ -10,3 +10,4 @@ venv
 expoexplorer/static
 expoexplorer/local
 docs
+**/*~
