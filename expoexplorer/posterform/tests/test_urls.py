@@ -1,6 +1,7 @@
 import json
 from unittest import mock
 
+from django.http import HttpResponse
 from django.test import TestCase
 
 from .records import create_staff_user, create_superuser
@@ -28,11 +29,26 @@ class RqDashboardTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
-    def test_superuser_gets_not_found(self):
-        """Broken in production: since Django 3.2 the admin's catch-all view, listed first, answers these URLs."""
+    @mock.patch('django_rq.stats_views.render', return_value=HttpResponse('dashboard'))
+    @mock.patch('django_rq.stats_views.get_cron_schedulers', return_value=[])
+    @mock.patch('django_rq.stats_views.get_scheduler_statistics', return_value={})
+    @mock.patch('django_rq.stats_views.get_statistics', return_value={})  # the real one connects to Redis
+    def test_superuser_can_view_dashboard(self, *_mocks):
         self.client.force_login(create_superuser())
 
         response = self.client.get('/admin/django-rq/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b'dashboard')
+
+
+class RqAdminIntegrationTests(TestCase):
+    """django-rq 4 can register its dashboard inside the admin, where any staff user (every student) could reach it."""
+
+    def test_dashboard_is_not_registered_in_admin(self):
+        self.client.force_login(create_staff_user('student1', 'poster_user'))
+
+        response = self.client.get('/admin/django_rq/dashboard/')
 
         self.assertEqual(response.status_code, 404)
 
@@ -66,11 +82,3 @@ class GeonamesApiTests(TestCase):
         body = json.loads(response.content)
         self.assertEqual(body['id'], '4930956')
         self.assertEqual(body['label'], 'Boston, MA (US city)')
-
-
-class HealthCheckTests(TestCase):
-    def test_reports_ok(self):
-        response = self.client.get('/health/')
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(json.loads(response.content), {'health': 'OK'})

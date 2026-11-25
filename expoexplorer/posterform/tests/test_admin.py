@@ -50,6 +50,16 @@ class PosterChangelistTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual([str(s) for s in response.context['cl'].queryset], ['Lovelace, Ada'])
 
+    def test_thumbnail_links(self):
+        Poster.objects.filter(pk=self.own_draft.pk).update(thumbnail_status='complete')
+        Poster.objects.filter(pk=self.other_draft.pk).update(thumbnail_status='processing')
+        self.client.force_login(create_superuser())
+
+        response = self.client.get(POSTER_CHANGELIST)
+
+        self.assertContains(response, f'src="/media/thumbs/300/{self.own_draft.pk}.png#')
+        self.assertContains(response, 'src="/static/img/processing.gif"')
+
     def test_export_as_csv_action(self):
         self.client.force_login(create_superuser())
 
@@ -119,7 +129,7 @@ class PosterAddTests(TestCase):
         self.assertEqual(poster.last_modified_by, 'student1')
         self.assertEqual(poster.pdf_poster.name, f'pdf/{poster.id}.pdf')
         self.assertEqual(StudentInfo.objects.get(poster=poster).last_name, 'Lovelace')
-        process_thumbnails.delay.assert_called_once_with(poster)
+        process_thumbnails.delay.assert_called_once_with(poster.pk)
 
 
 class ConstanceAdminTests(TestCase):

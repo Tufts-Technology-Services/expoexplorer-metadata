@@ -13,9 +13,9 @@ def reindex_all():
     try:
         proc = PosterModelProcessor()
         si = SolrIndexer(config.SOLR_URL, proc)
-        # posters will be paged, so order by is needed                                                                                                                    
-        #posters = Poster.objects.filter(reviewed=True, release_form=True).order_by('id')                                                                                
-        posters = Poster.objects.filter(release_form=True).order_by('id')                                                                                                    
+        # posters will be paged, so order by is needed
+        #posters = Poster.objects.filter(reviewed=True, release_form=True).order_by('id')
+        posters = Poster.objects.filter(release_form=True).order_by('id')
         si.clear_collection()
         si.add_models(posters)
     except Exception as e:
@@ -24,37 +24,36 @@ def reindex_all():
 
 
 @job('thumbnail')
-def process_thumbnails(model):
+def process_thumbnails(poster_id):
+    """Takes the poster's id rather than the poster: rq pickles job arguments, and pickled model
+    instances do not survive Django upgrades or reflect later edits."""
     logger = logging.getLogger('django.jobs.process_thumbnails')
     try:
-        #model.thumbnail_status = 'processing'
-        Poster.objects.filter(pk=model.id).update(thumbnail_status='processing')
+        Poster.objects.filter(pk=poster_id).update(thumbnail_status='processing')
 
         tg = ThumbGenerator()
-        m = tg.generate(model)
+        m = tg.generate(Poster.objects.get(pk=poster_id))
 
-        Poster.objects.filter(pk=model.id).update(thumbnail_status='complete')
+        Poster.objects.filter(pk=poster_id).update(thumbnail_status='complete')
         return m
     except Exception as e:
-        print(e)
         logger.error(str(e))
-        Poster.objects.filter(pk=model.id).update(thumbnail_status='failed')
+        Poster.objects.filter(pk=poster_id).update(thumbnail_status='failed')
         raise e
 
 
 @job('missing_thumbnails')
-def generate_missing_thumbnails(model):
+def generate_missing_thumbnails(poster_id):
     logger = logging.getLogger('django.jobs.missing_thumbnails')
     try:
         tg = ThumbGenerator()
-        msg = tg.generate(model, overwrite=False)
-        
+        msg = tg.generate(Poster.objects.get(pk=poster_id), overwrite=False)
+
         if len(msg) > 0:
-            Poster.objects.filter(pk=model.id).update(thumbnail_status='complete')
+            Poster.objects.filter(pk=poster_id).update(thumbnail_status='complete')
         return msg
 
     except Exception as e:
-        print(e)
-        Poster.objects.filter(pk=model.id).update(thumbnail_status='failed')
+        Poster.objects.filter(pk=poster_id).update(thumbnail_status='failed')
         logger.error(str(e))
         raise e
