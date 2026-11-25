@@ -1,7 +1,7 @@
 """
 Migration 0002 turns the Shibboleth fork's AllowedUser access list (shibboleth_* tables, present only
-in existing deployments) into ordinary Django users and groups, by applying the fork's login rules
-one last time.
+in existing deployments) into ordinary Django users and groups. It only adds access: roles that
+admins gave in the Users admin are kept, and differences from the list are reported for review.
 """
 import importlib
 from io import StringIO
@@ -78,7 +78,7 @@ class AccessListConversionTests(TestCase):
     def test_listed_user_gets_flags_and_groups_from_the_list(self):
         create_shibboleth_tables()
         add_allowed_user(1, 'admin01', ['poster_admin'], is_superuser=True)
-        create_shibboleth_user('admin01', ['poster_user', 'something_else'])
+        create_shibboleth_user('admin01')
 
         output = run_conversion()
 
@@ -88,25 +88,46 @@ class AccessListConversionTests(TestCase):
         self.assertEqual(group_names('admin01'), ['poster_admin', 'poster_user'])
         self.assertIn('admin01', output)
 
-    def test_list_can_revoke_superuser(self):
+    def test_groups_given_in_the_admin_are_kept_and_reported(self):
+        create_shibboleth_tables()
+        add_allowed_user(1, 'admin01', ['poster_admin'])
+        create_shibboleth_user('admin01', ['poster_user', 'poster_editor'])
+        create_shibboleth_user('jdoe01', ['poster_user', 'poster_editor'])
+
+        output = run_conversion()
+
+        self.assertEqual(group_names('admin01'), ['poster_admin', 'poster_editor', 'poster_user'])
+        self.assertEqual(group_names('jdoe01'), ['poster_editor', 'poster_user'])
+        self.assertIn("jdoe01: keeps ['poster_editor'], which the access list doesn't give", output)
+
+    def test_superuser_not_given_by_the_list_is_kept_and_reported(self):
         create_shibboleth_tables()
         add_allowed_user(1, 'admin01', is_superuser=False)
-        create_shibboleth_user('admin01', is_superuser=True)
+        create_shibboleth_user('admin01', is_superuser=True, is_staff=True)
 
-        run_conversion()
+        output = run_conversion()
 
-        self.assertFalse(User.objects.get(username='admin01').is_superuser)
+        self.assertTrue(User.objects.get(username='admin01').is_superuser)
+        self.assertIn('admin01: keeps superuser, which the access list doesn\'t give', output)
 
-    def test_unlisted_shibboleth_user_keeps_only_the_default_group(self):
+    def test_shibboleth_user_gets_staff_and_the_default_group(self):
         create_shibboleth_tables()
-        create_shibboleth_user('jdoe01', ['poster_admin'], is_superuser=True)
+        create_shibboleth_user('jdoe01')
 
         run_conversion()
 
-        user = User.objects.get(username='jdoe01')
-        self.assertTrue(user.is_staff)
-        self.assertTrue(user.is_superuser)  # the fork only changed superuser status for listed users
+        self.assertTrue(User.objects.get(username='jdoe01').is_staff)
         self.assertEqual(group_names('jdoe01'), ['poster_user'])
+
+    def test_placeholder_account_is_skipped(self):
+        create_shibboleth_tables()
+        create_shibboleth_user('(null)')
+
+        output = run_conversion()
+
+        self.assertFalse(User.objects.get(username='(null)').is_staff)
+        self.assertEqual(group_names('(null)'), [])
+        self.assertIn('(null): skipped', output)
 
     def test_accounts_with_passwords_are_left_alone(self):
         create_shibboleth_tables()

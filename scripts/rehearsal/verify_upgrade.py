@@ -34,7 +34,8 @@ def roles(username):
 
 check(roles('admin01') == (True, True, ['poster_admin', 'poster_user']), f'admin01 roles {roles("admin01")}')
 check(roles('editor01') == (True, False, ['poster_editor', 'poster_user']), f'editor01 roles {roles("editor01")}')
-check(roles('student1') == (True, False, ['poster_user']), f'student1 roles {roles("student1")}')
+check(roles('student1') == (True, False, ['poster_admin', 'poster_user']), f'student1 roles {roles("student1")}')
+check(roles('(null)') == (False, False, []), f'(null) placeholder untouched {roles("(null)")}')
 check(roles('newadm01') == (True, True, ['poster_admin', 'poster_user']), f'newadm01 roles {roles("newadm01")}')
 check(roles('localadm') == (True, True, []), f'localadm untouched {roles("localadm")}')
 

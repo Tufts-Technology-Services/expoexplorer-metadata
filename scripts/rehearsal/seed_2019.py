@@ -26,7 +26,10 @@ def shibboleth_user(username, groups=(), **flags):
     return user
 
 
-shibboleth_user('student1', ['poster_user', 'poster_admin'])   # extra group: the next login would purge it
+shibboleth_user('student1', ['poster_user', 'poster_admin'])   # given in the admin; the conversion keeps it
+placeholder = User.objects.create(username='(null)')             # left behind by failed logins
+placeholder.set_unusable_password()
+placeholder.save()
 shibboleth_user('admin01', ['poster_user', 'poster_admin'], is_superuser=True)
 shibboleth_user('editor01', ['poster_user'])
 local = User.objects.create_superuser('localadm', 'localadm@example.edu', 'rehearsal-password')
