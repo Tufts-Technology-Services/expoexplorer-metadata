@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Rehearse the Django 6 upgrade against a database built the way production's was:
 #
-#   2019  Django 2.1 (Python 3.8), code at 51765cd, production's own posterform migrations 0001-0007
+#   2019  Django 2.1 (Python 3.8), code at 6ac4d63 (what the host ran until 2024), production's own posterform migrations 0001-0007
 #         and the Tufts Shibboleth fork; constance values pickled in the old constance_config table.
-#   2024  Django 4.2.14 (Python 3.9), the code from the production host (5ec6757): migrates auth and
+#   2024  Django 4.2.14 (Python 3.9), the code from the production host (694c005): migrates auth and
 #         constance as production did, adds the AllowedUser access list and the posterform migration
 #         record that has no file, and snapshots /posters/api/metadata.
 #   new   This checkout (Django 6.1): adopt_posterform_migrations, migrate, then verify_upgrade.py.
@@ -38,7 +38,15 @@ else
     PG_DRIVER=(psycopg2-binary==2.8.6)
 fi
 
+# These commit ids changed when the history was rewritten on 2026-11-25 to remove two data files.
+PRODUCTION_2019=6ac4d63
+PRODUCTION_2024=694c005
+
 checkout() {  # checkout <commit> <dir>: the expoexplorer project directory as of <commit>
+    if ! git -C "$REPO" cat-file -e "$1^{commit}" 2>/dev/null; then
+        echo "commit $1 is not in this clone (CI needs fetch-depth: 0); update the ids at the top of $0" >&2
+        exit 1
+    fi
     mkdir -p "$2"
     git -C "$REPO" archive "$1" expoexplorer | tar -x -C "$2"
     cp "$REPO/scripts/rehearsal/production_settings.py" "$2/expoexplorer/expoexplorer/rehearsal_settings.py"
@@ -49,7 +57,7 @@ shibboleth_migrations() {  # the fork ships none; production generated 0001 in 2
 }
 
 echo "== 2019: Django $LEGACY_DJANGO"
-checkout 51765cd "$WORK/2019"
+checkout "$PRODUCTION_2019" "$WORK/2019"
 mkdir -p "$WORK/2019/expoexplorer/posterform/migrations"
 cp "$REPO"/scripts/rehearsal/production_migrations/*.py "$WORK/2019/expoexplorer/posterform/migrations/"
 uv venv -q -p 3.8 "$WORK/venv-2019"
@@ -65,7 +73,7 @@ uv pip install -q -p "$WORK/venv-2019" "Django==$LEGACY_DJANGO" django-constance
 )
 
 echo "== 2024: Django 4.2.14"
-checkout 5ec6757 "$WORK/2024"
+checkout "$PRODUCTION_2024" "$WORK/2024"
 cp -R "$WORK/2019/expoexplorer/posterform/migrations" "$WORK/2024/expoexplorer/posterform/"
 uv venv -q -p 3.9 "$WORK/venv-2024"
 uv pip install -q -p "$WORK/venv-2024" Django==4.2.14 django-constance==3.1.0 django-picklefield==3.2 \
