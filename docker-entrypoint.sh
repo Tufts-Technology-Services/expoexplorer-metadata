@@ -4,8 +4,10 @@ set -e
 case "$1" in
     web)
         shift
+        # With host networking set GUNICORN_BIND=127.0.0.1:8000: only httpd may reach the app,
+        # because it trusts the Shib-Remote-User header.
         exec gunicorn expoexplorer.wsgi \
-            --bind 0.0.0.0:8000 \
+            --bind "${GUNICORN_BIND:-0.0.0.0:8000}" \
             --workers "${GUNICORN_WORKERS:-3}" \
             --timeout "${GUNICORN_TIMEOUT:-120}" \
             --access-logfile - \
