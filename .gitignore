@@ -128,3 +128,7 @@ local/
 auth.json
 posterform.json
 *.env
+# Claude Code (local only)
+CLAUDE.md
+CLAUDE.local.md
+.claude/*
