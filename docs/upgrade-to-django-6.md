@@ -140,14 +140,17 @@ sudo systemctl start projectform rqworker rqworker2 rqworker3
 ```
 
 Check the current app still works (log in, open a poster, and
-`curl -s http://127.0.0.1:8000/posters/api/metadata | head -c 200`).
+`curl -s -L --max-time 300 http://datalab-prod-03.it.tufts.edu/posters/api/metadata | head -c 200`).
+The metadata checks go through httpd under the host's name, as ExpoExplorer does: the app's
+`ALLOWED_HOSTS` doesn't include `127.0.0.1` (a request to `127.0.0.1:8000` gets 400), and building
+the JSON takes about 20 seconds.
 
 ## The cutover
 
 ### 4. Stop the old app and take backups
 
 ```sh
-curl -s http://127.0.0.1:8000/posters/api/metadata > /root/metadata-before-django6.json   # for step 7
+curl -s -L --max-time 300 http://datalab-prod-03.it.tufts.edu/posters/api/metadata > /root/metadata-before-django6.json   # for step 7
 redis-cli llen rq:queue:thumbnail          # wait until this is 0, so no thumbnail jobs are lost
 sudo systemctl disable --now projectform rqworker rqworker2 rqworker3
 sudo -u postgres pg_dump -Fc posters > /root/posters-before-django6.dump
@@ -234,7 +237,7 @@ the start-up period.
 curl -s http://127.0.0.1:8000/health/                        # {"health": "OK"}
 sudo podman healthcheck run posterform-web && echo healthy
 ss -ltn | grep ':8000 '                                      # only 127.0.0.1:8000, never 0.0.0.0 or *
-curl -s http://127.0.0.1:8000/posters/api/metadata > /tmp/metadata-after.json
+curl -s -L --max-time 300 http://datalab-prod-03.it.tufts.edu/posters/api/metadata > /tmp/metadata-after.json
 python3 - <<'EOF'
 import json
 def load(path):
