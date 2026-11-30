@@ -6,6 +6,8 @@
 #   2024  Django 4.2.14 (Python 3.9), the code from the production host (694c005): migrates auth and
 #         constance as production did, adds the AllowedUser access list and the posterform migration
 #         record that has no file, and snapshots /posters/api/metadata.
+#   2024 again, on a copy of the database (after the move to PostgreSQL 16 when NEW_DB_PORT is set):
+#         check_2024_on_new_server.py, because production upgrades PostgreSQL before the app.
 #   new   This checkout (Django 6.1): adopt_posterform_migrations, migrate, then verify_upgrade.py.
 #
 # Usage (from the repository root, uv on PATH):
@@ -96,6 +98,34 @@ if [ -n "${NEW_DB_PORT:-}" ]; then
     "${pg_restore_command[@]}" -h "${NEW_DB_HOST:-$DB_HOST}" -p "$NEW_DB_PORT" -U "$DB_USER" --no-owner \
         --exit-on-error -d "$DB_NAME" < "$WORK/posters.dump"
     export DB_HOST="${NEW_DB_HOST:-$DB_HOST}" DB_PORT="$NEW_DB_PORT"
+fi
+
+# Runbook step 3 moves production to PostgreSQL 16 days before the new app, so check that the 2024
+# app works on the new server too. It runs on a copy, because it writes rows (a login, a constance
+# value) that the Django 6.1 checks below must not see.
+if [ -n "${NEW_DB_PORT:-}" ] || [ -n "${REHEARSAL_SQLITE:-}" ]; then
+    echo "== 2024: Django 4.2.14 on the new server, using a copy of the database"
+    (
+        if [ -n "${NEW_DB_PORT:-}" ]; then
+            export DB_NAME="${DB_NAME}_old_app" EXPECT_PG_MAJOR=16
+            "$WORK/venv-2024/bin/python" - <<'EOF'
+import os, psycopg2
+connection = psycopg2.connect(host=os.environ['DB_HOST'], port=os.environ['DB_PORT'], dbname='postgres',
+                              user=os.environ['DB_USER'], password=os.environ['DB_PASSWD'])
+connection.autocommit = True
+connection.cursor().execute('CREATE DATABASE "%s"' % os.environ['DB_NAME'])
+EOF
+            "${pg_restore_command[@]}" -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" --no-owner \
+                --exit-on-error -d "$DB_NAME" < "$WORK/posters.dump"
+        else
+            cp "$REHEARSAL_SQLITE" "$WORK/old-app.sqlite3"
+            export REHEARSAL_SQLITE="$WORK/old-app.sqlite3"
+        fi
+        cd "$WORK/2024/expoexplorer"
+        export DJANGO_SETTINGS_MODULE=expoexplorer.rehearsal_settings
+        "$WORK/venv-2024/bin/python" manage.py shell -c \
+            "exec(open('$REPO/scripts/rehearsal/check_2024_on_new_server.py').read(), {})"
+    )
 fi
 
 echo "== new: Django 6.1"

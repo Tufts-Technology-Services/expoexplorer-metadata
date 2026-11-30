@@ -92,10 +92,21 @@ Drop the rehearsal database (and the dump, which holds student names) when you'r
 ### 3. Upgrade PostgreSQL 13 to 16
 
 The current Django 4.2 app works on PostgreSQL 16, so this can happen days before the app cutover.
+The CI rehearsal checks this by running the production code from 2024 against a copy of the
+database on PostgreSQL 16 (`scripts/rehearsal/check_2024_on_new_server.py`). On the host the app's
+psycopg2-binary 2.8.6 carries its own libpq (11.5), so replacing the PostgreSQL packages doesn't
+touch the app's database driver.
+The `pg16_upgrade.sh` script in rt-ansible (`datalab-projects.it.tufts.edu/resources/`) carries out
+this step, including the checks below, and `pg16_rollback.sh` undoes it.
 Check that nothing else on the host uses PostgreSQL 13 (`sudo -u postgres psql -l` should list only
 `posters` and the defaults).
 
+Run steps 3 to 7 in a root shell (`sudo -i`). The dumps go to `/root`, and a `> /root/...`
+redirection in a normal user's shell is refused even with `sudo` in front of the command. The
+`postgres` user can't read `/root` either, so the dumps are fed to `psql` and `pg_restore` with `<`.
+
 ```sh
+sudo -u postgres psql -Atc 'SHOW unix_socket_directories'               # note it for postgresql.conf below
 sudo systemctl stop projectform rqworker rqworker2 rqworker3
 sudo -u postgres pg_dumpall --globals-only > /root/pg13-globals.sql    # roles, incl. posteradmin's md5 password
 sudo -u postgres pg_dump -Fc posters > /root/posters-pg13.dump
@@ -104,31 +115,42 @@ sudo systemctl stop postgresql
 sudo mv /var/lib/pgsql/data /var/lib/pgsql/data-13                      # keep it until the upgrade is done
 sudo dnf module reset -y postgresql && sudo dnf module enable -y postgresql:16
 sudo dnf distro-sync -y 'postgresql*'
-sudo postgresql-setup --initdb
+sudo PGSETUP_INITDB_OPTIONS='--encoding=UTF8 --locale=en_US.UTF-8' postgresql-setup --initdb
 ```
 
+Give initdb the locale explicitly: without it, initdb takes the locale from your session, which may
+not be the `en_US.UTF-8` of the old cluster, and text would sort differently.
+
 Copy your changes from the saved `pg_hba.conf` and `postgresql.conf` into the new files (at least
-the `posteradmin` md5 line in `pg_hba.conf`). Set `password_encryption = md5` in `postgresql.conf`
-so the restored md5 password keeps working. Then:
+the `posteradmin` md5 line in `pg_hba.conf`). In `postgresql.conf`:
+
+- Set `password_encryption = md5` so the restored md5 password keeps working.
+- Set `unix_socket_directories` to the value you noted. The old app's settings give no database
+  host, so its psycopg2-binary looks for the socket in the directory built into its own libpq.
+
+Then:
 
 ```sh
 sudo systemctl start postgresql
-sudo -u postgres psql -f /root/pg13-globals.sql
+sudo -u postgres psql < /root/pg13-globals.sql
 sudo -u postgres createdb -O posteradmin posters
-sudo -u postgres pg_restore -d posters /root/posters-pg13.dump
+sudo -u postgres pg_restore -d posters < /root/posters-pg13.dump
 sudo -u postgres psql -c 'select version()'                              # PostgreSQL 16.x
 sudo systemctl start projectform rqworker rqworker2 rqworker3
 ```
 
 Check the current app still works (log in, open a poster, and
-`curl -s http://localhost:8000/posters/api/metadata | head -c 200`).
+`curl -s -L --max-time 300 http://datalab-prod-03.it.tufts.edu/posters/api/metadata | head -c 200`).
+The metadata checks go through httpd under the host's name, as ExpoExplorer does: the app's
+`ALLOWED_HOSTS` doesn't include `127.0.0.1` (a request to `127.0.0.1:8000` gets 400), and building
+the JSON takes about 20 seconds.
 
 ## The cutover
 
 ### 4. Stop the old app and take backups
 
 ```sh
-curl -s http://localhost:8000/posters/api/metadata > /root/metadata-before-django6.json   # for step 7
+curl -s -L --max-time 300 http://datalab-prod-03.it.tufts.edu/posters/api/metadata > /root/metadata-before-django6.json   # for step 7
 redis-cli llen rq:queue:thumbnail          # wait until this is 0, so no thumbnail jobs are lost
 sudo systemctl disable --now projectform rqworker rqworker2 rqworker3
 sudo -u postgres pg_dump -Fc posters > /root/posters-before-django6.dump
@@ -215,7 +237,7 @@ the start-up period.
 curl -s http://127.0.0.1:8000/health/                        # {"health": "OK"}
 sudo podman healthcheck run posterform-web && echo healthy
 ss -ltn | grep ':8000 '                                      # only 127.0.0.1:8000, never 0.0.0.0 or *
-curl -s http://localhost:8000/posters/api/metadata > /tmp/metadata-after.json
+curl -s -L --max-time 300 http://datalab-prod-03.it.tufts.edu/posters/api/metadata > /tmp/metadata-after.json
 python3 - <<'EOF'
 import json
 def load(path):
@@ -250,7 +272,7 @@ migration records changed). To go back:
 ```sh
 sudo podman rm -f posterform-web posterform-worker1 posterform-worker2 posterform-worker3
 sudo -u postgres dropdb posters && sudo -u postgres createdb -O posteradmin posters
-sudo -u postgres pg_restore -d posters /root/posters-before-django6.dump
+sudo -u postgres pg_restore -d posters < /root/posters-before-django6.dump
 sudo systemctl enable --now projectform rqworker rqworker2 rqworker3
 ```
 
