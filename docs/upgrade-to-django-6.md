@@ -147,8 +147,11 @@ DB_PASSWD, SHIB_LOGIN_URL, POSTER_ROOT) carries over:
 ```sh
 DB_HOST=/var/run/postgresql
 REDIS_URL=redis://localhost:6379/0
-GUNICORN_BIND=127.0.0.1:8000
 ```
+
+Don't put `GUNICORN_*` settings in the env file. gunicorn starts before Django reads the file, so
+they would be ignored, and the container refuses to start if it finds one. `GUNICORN_BIND` is passed
+with `-e` when `web` starts (step 6).
 
 `LOG_PATH` is optional now: the app logs to the container log (`journalctl` or `podman logs`). Mount
 the env file into the container rather than passing it with `--env-file`: the app reads it with
@@ -188,10 +191,13 @@ sudo podman run --rm "${RUN_OPTS[@]}" "$IMAGE" manage shell -c \
 
 In rt-ansible terms these are two deployments of the same image with the options above: `web`, with
 liveness and readiness probes running `curl -fsS http://127.0.0.1:8000/health/`, and `worker`, which
-needs no port. Run three `worker` replicas to match the old three rqworker services. By hand:
+needs no port. Run three `worker` replicas to match the old three rqworker services. `web` must get
+`GUNICORN_BIND=127.0.0.1:8000` as container environment. With host networking, gunicorn otherwise
+listens on every interface, and anyone who reaches port 8000 directly can send a forged
+`Shib-Remote-User` header. By hand:
 
 ```sh
-sudo podman run -d --name posterform-web "${RUN_OPTS[@]}" \
+sudo podman run -d --name posterform-web "${RUN_OPTS[@]}" -e GUNICORN_BIND=127.0.0.1:8000 \
     --health-cmd 'curl -fsS http://127.0.0.1:8000/health/' --health-interval 30s "$IMAGE" web
 for n in 1 2 3; do sudo podman run -d --name posterform-worker$n "${RUN_OPTS[@]}" "$IMAGE" worker; done
 ```
@@ -208,6 +214,7 @@ the start-up period.
 ```sh
 curl -s http://127.0.0.1:8000/health/                        # {"health": "OK"}
 sudo podman healthcheck run posterform-web && echo healthy
+ss -ltn | grep ':8000 '                                      # only 127.0.0.1:8000, never 0.0.0.0 or *
 curl -s http://localhost:8000/posters/api/metadata > /tmp/metadata-after.json
 python3 - <<'EOF'
 import json
