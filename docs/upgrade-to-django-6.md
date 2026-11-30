@@ -92,6 +92,10 @@ Drop the rehearsal database (and the dump, which holds student names) when you'r
 ### 3. Upgrade PostgreSQL 13 to 16
 
 The current Django 4.2 app works on PostgreSQL 16, so this can happen days before the app cutover.
+The CI rehearsal checks this by running the production code from 2024 against a copy of the
+database on PostgreSQL 16 (`scripts/rehearsal/check_2024_on_new_server.py`). On the host the app's
+psycopg2-binary 2.8.6 carries its own libpq (11.5), so replacing the PostgreSQL packages doesn't
+touch the app's database driver.
 Check that nothing else on the host uses PostgreSQL 13 (`sudo -u postgres psql -l` should list only
 `posters` and the defaults).
 
